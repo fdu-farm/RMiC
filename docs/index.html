@@ -59,7 +59,7 @@ strong{font-weight:650;color:#212f44}
 .zoomable{display:block;cursor:zoom-in;background:#fff;width:100%}
 #method .zoomable{border-radius:10px;overflow:hidden}
 .paper-img{width:100%;height:auto;display:block}
-h3{font-size:1.45rem;margin:44px 0 22px;color:#253246;font-weight:630;line-height:1.3;letter-spacing:-.02em}
+#results .paper-fig + .paper-fig{margin-top:clamp(28px,4vw,44px)}
 #BibTeX{text-align:center}
 #citation{margin-bottom:0;text-wrap:balance}
 .footer{font-size:.93rem;color:#5c697b;padding:33px 20px 36px;line-height:1.7}
@@ -514,22 +514,6 @@ body:has(dialog[open]){overflow:hidden}
  #rmic-lab .ml-casefacts{flex-direction:column}
  #rmic-lab .ml-casefacts>*+*::before{display:none}
 }
-/* EyeTracking results. Keep playback controls below the plotted axes. */
-#results .eye-example{max-width:1000px;width:min(100%,108vh)}
-@media(max-width:600px){#results .eye-example{width:min(calc(100% - 16px),108vh)}}
-.gaze-player{width:100%;background:white;position:relative}
-.gaze-player video,.gaze-player canvas{display:block;width:100%;height:auto;aspect-ratio:1168/900;object-fit:contain;background:white}
-.gaze-controls{display:flex;align-items:center;gap:14px;padding:9px 3px 0;margin-top:5px;border-top:1px solid var(--rule);font-size:.92rem;color:#485c77}
-.gaze-controls button{display:grid;place-items:center;min-width:36px;min-height:36px;border-radius:6px;color:#244c7f}
-.gaze-controls button:hover{background:#edf3fb;color:#155bb1}
-.gaze-controls svg{width:20px;height:20px}
-.gaze-controls input{flex:1;min-width:44px;width:100%;height:24px;accent-color:var(--blue);margin:0;cursor:pointer}
-.gaze-controls output{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.88rem}
-.gaze-controls input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
-.gaze-player:fullscreen{display:flex;flex-direction:column;justify-content:center;padding:8px;background:#fff}
-.gaze-player:fullscreen video,.gaze-player:fullscreen canvas{min-height:0;max-height:calc(100vh - 78px);object-fit:contain}
-.gaze-player:fullscreen .gaze-controls{margin:6px auto 0;width:min(100%,1080px)}
-@media(max-width:600px){.gaze-controls{gap:6px;padding:6px 0 0}.gaze-controls output{font-size:12px}.gaze-controls button{min-height:40px}}
 /* Manuscript headings, figures and calibration readout */
 #paper-title{max-width:1010px}
 @media(min-width:930px){#paper-title{font-size:clamp(2.2rem,3.84vw,2.93rem)}}
@@ -677,10 +661,10 @@ body:has(dialog[open]){overflow:hidden}
    <button type="button" class="zoomable" aria-label="Enlarge the RMiC framework" title="Click to enlarge" data-pdf="./method.pdf">
     <img class="paper-img" src="./method.png" width="2909" height="1500" loading="lazy" decoding="async" alt="RMiC training, two-stage calibration on source data, and deployment of the frozen MDN under domain shifts.">
    </button>
-   <figcaption class="fig-note">Fig. 3. A single forward pass gives the point prediction, calibrated uncertainty and a cue about the direction of error.</figcaption>
+   <figcaption class="fig-note">A single forward pass gives the point prediction, calibrated uncertainty and a cue about the direction of error.</figcaption>
   </figure>
   <div class="details-text">
-   <p><strong>Stage I · Risk ranking.</strong> RMiC considers how wide each Gaussian is and how far its mean lies from the prediction. It learns a separate temperature for each signal and combines them to rank cases by expected error.</p>
+   <p><strong>Stage I · Rank alignment.</strong> RMiC considers how wide each Gaussian is and how far its mean lies from the prediction. It learns a separate temperature for each signal and combines them to rank cases by expected error.</p>
    <p><strong>Stage II · Scale alignment.</strong> RMiC groups cases with similar scores and fits a line to match each group’s average uncertainty to its mean squared error. A positive slope preserves the ranking.</p>
    <p><strong>Error direction.</strong> A separate temperature adjusts the mixture weights. A weighted mean well above the prediction suggests underestimation, while one well below suggests overestimation. The demo uses the MDN weights directly.</p>
   </div>
@@ -691,33 +675,16 @@ body:has(dialog[open]){overflow:hidden}
   <h2 class="title is-3" id="result-title">Main Results</h2>
   <p class="lead results-lead">RMiC achieved the lowest mean ENCE in all seven shift settings and the lowest mean nAUSE in six. Across settings, it reduced average ENCE by <strong>34.9%</strong> and average nAUSE by <strong>10.8%</strong> relative to the strongest overall baseline for each metric.</p>
   <figure class="paper-fig">
-   <button type="button" class="zoomable" aria-label="Enlarge Table II" title="Click to enlarge">
-    <img class="paper-img" src="./Metric.png" width="1786" height="1022" loading="lazy" decoding="async" alt="Table II. ENCE and nAUSE across four tasks and seven shift settings. Bold values indicate the lowest mean in each column.">
+   <button type="button" class="zoomable" aria-label="Enlarge the ENCE and nAUSE comparison table" title="Click to enlarge">
+    <img class="paper-img" src="./Metric.png" width="1786" height="1022" loading="lazy" decoding="async" alt="ENCE and nAUSE across four tasks and seven shift settings. Bold values indicate the lowest mean in each column.">
    </button>
-   <figcaption class="fig-note">Table II. Mean ± standard deviation over five runs. Lower ENCE indicates closer agreement between uncertainty and error magnitude. Lower nAUSE indicates better error ranking. On BrainAge (ADNI), AUX had lower nAUSE than RMiC (0.600 vs. 0.630) but higher ENCE (0.742 vs. 0.397).</figcaption>
+   <figcaption class="fig-note">Mean ± SD over five runs. Bold values indicate the lowest mean in each column.</figcaption>
   </figure>
-  <h3>Calibration and ranking on EchoEF</h3>
   <figure class="paper-fig">
    <button type="button" class="zoomable" aria-label="Enlarge the EchoEF comparison" title="Click to enlarge" data-pdf="./six_methods_ENCE_nAUSE.pdf">
     <img class="paper-img" src="./six_methods_ENCE_nAUSE.png" width="1432" height="489" loading="lazy" decoding="async" alt="EchoEF with lateral blur at severity level 1. RMiC achieves 35.10% ENCE and 0.6368 nAUSE.">
    </button>
-   <figcaption class="fig-note">EchoEF with lateral blur at severity level 1 (Fig. 4). RMiC achieved the lowest ENCE (35.10%) and nAUSE (0.6368) of the six methods shown. The top row compares estimated uncertainty with observed error. The bottom row shows how normalized MAE falls as the most uncertain cases are removed.</figcaption>
-  </figure>
-  <h3 id="eye-result-title">Error direction on EyeTracking</h3>
-  <figure class="paper-fig eye-example" aria-labelledby="eye-result-title">
-   <div class="gaze-player" id="gaze-player">
-    <video id="eye-video" width="1168" height="900" muted loop playsinline preload="none" aria-labelledby="eye-result-title" aria-describedby="eye-caption">
-     EyeTracking results for different acceptance thresholds.
-    </video>
-    <canvas id="eye-preview" width="1168" height="900" role="img" aria-labelledby="eye-result-title" aria-describedby="eye-caption" hidden></canvas>
-    <div class="gaze-controls" role="group" aria-label="EyeTracking playback" hidden>
-     <button id="eye-toggle" type="button" aria-label="Play" title="Play"></button>
-     <input id="eye-seek" type="range" min="0" max="59" step="1" value="0" aria-label="Video frame">
-     <output id="eye-time" aria-live="off">0.00 / 3.00 s</output>
-     <button type="button" id="eye-full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
-    </div>
-   </div>
-   <figcaption id="eye-caption" class="fig-note">On Nau2018-Motion, balanced accuracy reached <strong>90.04%</strong> at a relative threshold of 1 (Fig. 6). Across the three EyeTracking test sets, it averaged <strong>74.66%</strong> for the top 10% of cases by |<i>D</i><sub>RMiC</sub>| and <strong>70.76%</strong> for the top 50% (Table III). A separate threshold chosen on source data retained 4.51% of test cases with 76.36% balanced accuracy.</figcaption>
+   <figcaption class="fig-note">On EchoEF with level-1 lateral blur, RMiC achieved the lowest ENCE (top) and nAUSE (bottom).</figcaption>
   </figure>
  </div>
 </section>
@@ -1499,22 +1466,6 @@ $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 
 
-</script>
-<script>
-(() => {
-  const player=document.getElementById('gaze-player');
-  function loadPlayer(){
-    const tag=document.createElement('script');
-    tag.src='./eyetracking.js';
-    tag.onerror=()=>{player.textContent='The EyeTracking animation could not be loaded.'};
-    document.body.appendChild(tag);
-  }
-  if(!('IntersectionObserver' in window)){loadPlayer();return}
-  const observer=new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();loadPlayer()}
-  },{rootMargin:'900px 0px'});
-  observer.observe(player);
-})();
 </script>
 </body>
 </html>
