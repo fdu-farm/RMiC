@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RMiC: Ranked Mixture-Based Uncertainty Calibration for Medical Image Regression</title>
+<meta name="description" content="RMiC calibrates uncertainty for medical image regression under domain shifts. Explore how Gaussian mixture weights affect risk ranking, error magnitude and the direction of prediction errors.">
+<meta name="author" content="Yi Yang, Qin Wang, Zeju Li, Yi Guo, Yuanyuan Wang">
+<meta property="og:title" content="RMiC: Ranked Mixture-Based Uncertainty Calibration for Medical Image Regression">
+<meta property="og:description" content="Explore RMiC’s two-stage uncertainty calibration and selective error-direction prediction on four medical image regression tasks.">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2211%22%20fill%3D%22%23235bc4%22%2F%3E%3Cpath%20d%3D%22M5.5%2035.5C13%2035.5%2011.5%2010%2019.4%2010C27.3%2010%2023.2%2035.5%2042.5%2035.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M7.8%2035.5C22.1%2035.5%2024%2018.8%2030.6%2018.8C37.2%2018.8%2035.1%2035.5%2042.5%2035.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffbd68%22%20stroke-width%3D%224.3%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Google Sans","Segoe UI",Arial,sans-serif;line-height:1.58;color:#323843;background:#fff;--blue:#2066cb;--ink:#232932;--rule:#dde4eb;scroll-behavior:smooth;scroll-padding-top:8px}
+body,h1,h2,h3,p,pre,figure{margin:0}
+body{min-width:300px}
+[hidden]{display:none!important}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button{background:none;font:inherit;color:inherit;cursor:pointer;padding:0;border:0;touch-action:manipulation}
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid #84b6ff;outline-offset:4px}
+button svg,a svg{flex-shrink:0;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.container{max-width:1120px;margin-inline:auto;width:100%}
+.container.is-max-desktop{max-width:984px}
+.is-wide{max-width:1072px}
+.has-text-centered{text-align:center}
+.hero-body{padding:clamp(38px,4.1vw,64px) 24px 0}
+.title{color:var(--ink);line-height:1.17;letter-spacing:-.028em;font-weight:650}
+.title.is-1{font-size:clamp(2.15rem,3.65vw,3rem);max-width:965px;margin:0 auto 22px;line-height:1.13;text-wrap:balance;letter-spacing:-.035em}
+.desktop-break{display:none}
+@media(min-width:930px){.desktop-break{display:inline}.title.is-1{font-size:clamp(2.34rem,4.04vw,3rem)}}
+.name{color:var(--blue);font-weight:730}
+.publication-authors{font-size:clamp(1.16rem,1.68vw,1.35rem);line-height:1.45;font-weight:450;color:#424859}
+.author-block{display:inline-block;color:#0776c6;font-weight:500}
+.adni{font-size:1.015rem;color:#5f6673;margin-top:1px}
+.affiliation{margin-top:5px;font-size:1.15rem;color:#313744;font-weight:450;line-height:1.45}
+.publication-links{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:23px auto 0}
+.button{display:inline-flex;gap:8px;padding:0 1.17rem;align-items:center;justify-content:center;min-height:41px;background:#30343b;color:white;border-radius:40px;font-size:1rem;line-height:1.3;font-weight:500;transition:background .17s,transform .17s}
+.button:hover{text-decoration:none;background:#191d24;transform:translateY(-1px)}
+.button.demo-link{background:var(--blue)}
+.button.demo-link:hover{background:#144ea5}
+.section{padding:54px 24px 58px}
+.hero.is-light{background:#f5f7fa}
+@media(max-width:1060px) and (min-width:930px){.title.is-1{font-size:2.33rem}}
+.is-four-fifths{margin:auto;max-width:795px}
+.title.is-3{font-size:2.05rem;line-height:1.22;margin-bottom:24px}
+.content,.details-text{font-size:1.075rem;color:#38414b;line-height:1.67}
+#abstract .content p,#method .details-text p,#method .lead,#results .results-lead{text-align:justify;text-align-last:start;hyphens:auto;hyphenate-limit-chars:7 3 3;text-wrap:pretty}
+.content p+p,.details-text p+p{margin-top:14px}
+.details-text{max-width:816px;margin:26px auto 0}
+strong{font-weight:650;color:#212f44}
+.lead{max-width:765px;margin:-6px auto 28px;font-size:1.12rem;text-wrap:pretty;line-height:1.55;color:#424c5a}
+.labcontrols{display:flex;justify-content:flex-end;margin-bottom:12px}
+.utility{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;color:#344b69;font-weight:500;font-size:.95rem;border-radius:7px}
+.utility:hover{background:#e7edf6;color:#155bb1}
+.experiment{border-radius:14px;overflow:hidden;border:1px solid #d7e0ed;box-shadow:0 4px 20px #385f8809}
+.fig-note{max-width:850px;margin:16px auto 0;font-size:.97rem;line-height:1.58;color:#596679;text-align:center;text-wrap:pretty}
+.paper-fig{margin:0 auto;width:100%}
+.zoomable{display:block;cursor:zoom-in;background:#fff;width:100%}
+#method .zoomable{border-radius:10px;overflow:hidden}
+.paper-img{width:100%;height:auto;display:block}
+h3{font-size:1.45rem;margin:44px 0 22px;color:#253246;font-weight:630;line-height:1.3;letter-spacing:-.02em}
+#BibTeX{text-align:center}
+#citation{margin-bottom:0;text-wrap:balance}
+.footer{font-size:.93rem;color:#5c697b;padding:33px 20px 36px;line-height:1.7}
+.footer p:last-child a+a{margin-left:12px}
+#viewer{background:#fff;border:none;border-radius:12px;padding:8px 15px 18px;max-width:96vw;max-height:95vh;width:max-content}
+#viewer::backdrop{background:#131e35bf}
+.viewer-toolbar{display:flex;justify-content:flex-end;gap:18px;margin-bottom:6px}
+.viewport{max-height:78vh;max-width:92vw;overflow:auto}
+.viewport img{display:block;max-width:100%;max-height:77vh}
+.viewport.large img{max-width:none;max-height:none}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:900px){
+ .hero-body{padding-top:36px}
+ .section{padding:42px 22px}
+}
+@media(max-width:720px){
+ .title.is-1{font-size:clamp(1.78rem,5.45vw,2.4rem);line-height:1.16}
+ .hero-body{padding:30px 17px 0}
+ .adni{font-size:.95rem}.affiliation{font-size:1.05rem;margin-top:8px}
+ .button{font-size:.93rem;min-height:39px;padding:0 .96rem}
+ .publication-links{gap:7px}
+ .section{padding:38px 18px}
+ .title.is-3{font-size:1.78rem;margin-bottom:19px}
+ .lead,.content,.details-text{font-size:1.025rem}
+ .fig-note{font-size:.92rem}
+ .viewport{max-width:86vw}
+}
+@media(max-width:600px){
+ .hero-body{padding-top:28px}
+ .title.is-1{margin-bottom:17px;letter-spacing:-.032em}
+ .publication-authors{font-size:1.08rem}
+ .publication-links{max-width:350px;display:grid;grid-template-columns:1fr 1.45fr;gap:8px;margin-top:18px}
+ .button{padding-inline:7px;gap:6px}
+ #demo,#method,#results{padding-inline:10px}
+ :is(#demo,#method,#results) :is(.lead,.fig-note,.details-text){margin-inline:8px}
+ .labcontrols{padding-inline:4px}
+ .title.is-3{font-size:1.65rem}
+ .settings{max-width:100%}
+ .footer{font-size:.88rem}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+#top{padding-bottom:clamp(36px,4vw,55px)}
+
+#rmic-lab{
+ --ink:light-dark(#162d36,#f0f6f6);--sub:light-dark(#546b73,#b4c4ca);--rule:light-dark(#dce6e7,#344b54);
+ --paper:light-dark(#fff,#142129);--panel:light-dark(#f2f7f7,#1c3039);--faint:light-dark(#f1f5f6,#283f48);
+ --teal:light-dark(#007f77,#55d7bd);--violet:light-dark(#7666c5,#bfa8ff);--amber:light-dark(#dc722e,#ffad68);
+ --accent:light-dark(#00695f,#72d9c6);--active:light-dark(#e3f3ee,#224840);--on:light-dark(#fff,#0c2422);
+ --shade:light-dark(#d4e1e2,#344e58);--gap:clamp(15px,3.2cqw,34px);
+ container-type:inline-size;font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);width:100%;text-align:left;
+}
+#rmic-lab *{box-sizing:border-box}
+#rmic-lab [hidden]{display:none!important}
+#rmic-lab button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;margin:0;padding:0;white-space:nowrap;touch-action:manipulation}
+#rmic-lab button:hover{color:var(--accent)}
+#rmic-lab .ml-head,#rmic-lab nav,#rmic-lab .ml-logo,#rmic-lab .ml-eyebrow,#rmic-lab .ml-key,#rmic-lab .ml-line,#rmic-lab .ml-pair,#rmic-lab .ml-chips,#rmic-lab .ml-stat,#rmic-lab .ml-series{display:flex;align-items:center}
+#rmic-lab .ml-head{justify-content:space-between;gap:10px 18px;border-bottom:1px solid var(--rule);padding:0 var(--gap);flex-wrap:wrap}
+#rmic-lab .ml-logo{gap:10px;white-space:nowrap}
+#rmic-lab .ml-logo b{font:700 27px/1 Georgia,serif;letter-spacing:-1.3px;color:var(--accent)}
+#rmic-lab nav{gap:clamp(13px,2.6cqw,28px)}
+#rmic-lab nav button{font-size:14px;line-height:1.4;height:61px;color:var(--sub);border-bottom:2px solid transparent}
+#rmic-lab nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+#rmic-lab main{padding:0 var(--gap) clamp(15px,2cqw,22px)}
+#rmic-lab .ml-eyebrow{justify-content:space-between;gap:5px;flex-wrap:wrap;color:var(--sub);font-size:12px;letter-spacing:.4px;padding-top:22px}
+#rmic-lab #ml-chapter{font-size:12px;font-weight:600;color:var(--accent);letter-spacing:1.15px;text-transform:uppercase}
+#rmic-lab h2{font:600 clamp(21px,3.05cqw,30px)/1.42 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:-.4px;margin:5px 0 20px;color:var(--ink)}
+#rmic-lab .ml-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,29%);align-items:stretch;gap:var(--gap)}
+#rmic-lab .ml-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#rmic-lab .ml-key{flex-wrap:wrap;gap:6px 17px;min-height:28px;color:var(--sub);font-size:13px}
+#rmic-lab .ml-series{gap:6px;white-space:nowrap}
+#rmic-lab .ml-dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+#rmic-lab .ml-dash{width:17px;border-top:2.5px solid var(--c);display:inline-block;flex:none}
+#rmic-lab .ml-square{width:9px;height:9px;background:var(--c);display:inline-block;flex:none}
+#rmic-lab #ml-plot{position:relative;min-width:0;isolation:isolate}
+#rmic-lab #ml-svg{display:block;width:100%;overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#rmic-lab #ml-svg text{fill:var(--sub);font:12px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+#rmic-lab #ml-svg text.ml-direct{font-weight:600;fill:var(--ink);font-size:13px}
+#rmic-lab #ml-svg .ml-hit{cursor:ew-resize;touch-action:none}
+#rmic-lab #ml-tip{position:absolute;top:26px;z-index:2;pointer-events:none;background:var(--paper);border:1px solid var(--rule);border-radius:8px;box-shadow:0 3px 18px color-mix(in srgb,var(--ink) 9%,transparent);padding:10px 12px;font-size:12px;min-width:125px;color:var(--ink)}
+#rmic-lab #ml-tip .ml-line{margin-top:4px;gap:12px}
+#rmic-lab #ml-readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:14px;border-top:1px solid var(--rule)}
+#rmic-lab .ml-stat{align-items:flex-start;flex-direction:column;gap:3px}
+#rmic-lab .ml-stat>span{font-size:13px;color:var(--sub)}
+#rmic-lab .ml-stat strong{font-weight:600;font-size:clamp(17px,2.4cqw,24px);letter-spacing:-.6px;line-height:1.4}
+#rmic-lab .ml-stat:last-child strong{color:var(--accent)}
+#rmic-lab small{font:400 12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:0;color:var(--sub);margin-left:3px}
+#rmic-lab #ml-side{border-radius:14px;background:var(--panel);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-width:0}
+#rmic-lab .ml-line{justify-content:space-between;gap:6px}
+#rmic-lab .ml-line strong{font-size:15px;font-weight:600}
+#rmic-lab .ml-line span{color:var(--sub)}
+#rmic-lab .ml-line output{color:var(--ink);font:600 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+#rmic-lab .ml-chips{border-radius:9px;background:var(--paper);border:1px solid var(--rule);padding:3px;gap:2px}
+#rmic-lab .ml-chips button{display:flex;gap:6px;align-items:center;justify-content:center;flex:1;min-height:33px;font-size:13px;color:var(--sub);border-radius:6px}
+#rmic-lab .ml-chips button[aria-pressed=true]{background:var(--active);color:var(--ink);font-weight:600}
+#rmic-lab .ml-chips button:hover{color:var(--accent)}
+#rmic-lab .ml-knob{display:block;margin:0;color:var(--sub);font-size:14px;min-width:0}
+#rmic-lab .ml-knob input{width:100%;height:20px;display:block;accent-color:var(--slider,var(--accent));margin:6px 0 0;cursor:ew-resize}
+#rmic-lab .ml-knob .ml-ends{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;padding-top:2px}
+#rmic-lab .ml-action{background:var(--accent);color:var(--on);border-radius:8px;min-height:39px;padding:9px 14px;font-weight:500;font-size:14px}
+#rmic-lab .ml-action:hover{filter:brightness(.93)}
+#rmic-lab .ml-muted{font-size:13px;color:var(--sub)}
+#rmic-lab .ml-numblock{display:grid;gap:8px;border-top:1px solid var(--shade);padding-top:13px}
+#rmic-lab .ml-pair{gap:6px;color:var(--sub);font-size:13px;justify-content:space-between}
+#rmic-lab .ml-sidehead{font-size:15px;font-weight:600}
+#rmic-lab .ml-link{color:var(--accent);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+@container(max-width:730px){
+ #rmic-lab .ml-head{display:block;padding-top:14px}
+ #rmic-lab nav{justify-content:space-between;gap:3px;margin-top:5px}
+ #rmic-lab nav button{height:44px;font-size:clamp(12px,3.6cqw,14px)}
+ #rmic-lab .ml-work{grid-template-columns:1fr;gap:17px}
+ #rmic-lab #ml-side{gap:13px;min-height:unset}
+ #rmic-lab .ml-eyebrow{padding-top:15px}
+ #rmic-lab h2{margin-bottom:13px}
+ #rmic-lab .ml-stat>span{font-size:12px}
+ #rmic-lab .ml-key{gap:5px 12px;font-size:12px}
+}
+@container(min-width:480px) and (max-width:730px){
+ #rmic-lab #ml-side{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;align-items:center}
+ #rmic-lab .ml-numblock{border:0;padding:0}
+}
+@media(pointer:coarse){#rmic-lab .ml-chips button,#rmic-lab .ml-action{min-height:44px}#rmic-lab .ml-knob input{height:32px}}
+/* Stage I: common axes and common score scale for both samples */
+
+#rmic-lab .ml-samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,3.6cqw,46px);position:relative}
+#rmic-lab .ml-samples:after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--rule)}
+#rmic-lab .ml-sample{min-width:0;--sample:var(--teal);--label:var(--a-ink)}
+#rmic-lab .ml-sample:last-child{--sample:var(--amber);--label:var(--b-ink)}
+#rmic-lab .ml-casehead{display:flex;align-items:center;justify-content:space-between;gap:2px 6px;flex-wrap:wrap}
+#rmic-lab .ml-casehead strong{display:flex;align-items:center;gap:7px;font-size:17px;color:var(--label);font-weight:650}
+#rmic-lab .ml-casehead b{font-weight:600;color:var(--ink)}
+#rmic-lab .ml-casehead strong:before{content:"";height:10px;width:10px;background:var(--sample);border-radius:100%}
+#rmic-lab .ml-sample:last-child .ml-casehead strong:before{border-radius:1px}
+#rmic-lab #ml-compare svg{display:block;width:100%;overflow:visible}
+#rmic-lab #ml-compare svg text{font:12px "Segoe UI","Microsoft YaHei",sans-serif;fill:var(--sub);font-variant-numeric:tabular-nums}
+#rmic-lab #ml-compare svg text.ml-direct{font-weight:600;font-size:13px;fill:var(--ink)}
+#rmic-lab .ml-mini text.ml-direct{paint-order:stroke fill;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
+#rmic-lab .ml-presets button{font-size:14px;font-weight:500;min-height:38px;border-radius:8px;border:1px solid var(--shade);background:var(--paper);color:var(--ink);padding:7px 10px}
+#rmic-lab .ml-presets button:hover{border-color:var(--accent);color:var(--accent);background:var(--active)}
+#rmic-lab .ml-rankpanel .ml-knob strong{color:var(--ink)}
+#rmic-lab .ml-rankpanel .ml-knob input{margin:4px 0 10px}
+#rmic-lab .ml-presets button{padding:7px 3px;font-size:14px}
+#rmic-lab .ml-order{border-top:1px solid var(--shade);margin-top:17px;padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rmic-lab .ml-order>div{display:grid;gap:3px;font-size:13px;color:var(--sub)}
+#rmic-lab .ml-order strong{color:var(--ink);font-size:18px;font-weight:600}
+#rmic-lab #ml-match{color:var(--b-ink);font-weight:600;line-height:1.45;font-size:14px;padding:5px 8px;border-radius:6px;background:color-mix(in srgb,var(--amber) 11%,transparent)}
+#rmic-lab #ml-match[data-mode=equal]{background:var(--paper);color:var(--sub)}
+#rmic-lab #ml-match[data-mode=correct]{background:var(--active);color:var(--accent)}
+
+@container(max-width:650px){
+ #rmic-lab h2{text-wrap:balance}
+ #rmic-lab .ml-rankpanel .ml-knob input{height:24px}
+ #rmic-lab .ml-order{margin-top:12px;padding-top:10px}
+ #rmic-lab .ml-presets button{min-height:42px}
+}
+@container(max-width:440px){
+ #rmic-lab #ml-chapter{letter-spacing:.35px}
+ #rmic-lab #ml-compare svg text.ml-direct{font-size:12px}
+ #rmic-lab .ml-casehead strong{font-size:16px}
+}
+@container(max-width:365px){
+ #rmic-lab .ml-samples{gap:14px}
+ #rmic-lab .ml-presets button{font-size:13px}
+ #rmic-lab nav button{font-size:12px}
+}
+
+/* Horizontal gaze is a single signed coordinate, in visual degrees. */
+#rmic-lab .eye-context{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:13px;letter-spacing:0}
+#rmic-lab .eye-context svg{width:17px;height:17px;color:var(--accent)}
+#rmic-lab .eye-caption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 18px;margin:0 0 12px;color:var(--sub);font-size:14px}
+#rmic-lab .eye-key{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 16px;line-height:1.6;font-size:13px}
+#rmic-lab .eye-key span{display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
+#rmic-lab .eye-key i{display:inline-block;height:11px;width:11px;border:2px solid var(--ink);border-radius:50%}
+#rmic-lab .eye-key i.ref{border:0;width:9px;height:9px;border-radius:1px;background:var(--violet);transform:rotate(45deg)}
+#rmic-lab h2{margin-bottom:8px}
+#rmic-lab .ml-eyebrow{padding-top:17px}
+#rmic-lab #ml-gaze{width:100%;margin:3px 0 12px;min-width:0}
+#rmic-lab .eye-band{width:100%;height:36px;display:block;overflow:visible}
+#rmic-lab .eye-band text{font:12px "Segoe UI","Microsoft YaHei",sans-serif;fill:var(--sub)}
+#rmic-lab .eye-compare{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:4px 0 0;font-size:14px;color:var(--sub)}
+#rmic-lab .eye-compare b{font-weight:600;color:var(--ink)}
+#rmic-lab .eye-compare strong{font-weight:600;color:var(--accent)}
+#rmic-lab #ml-out-right,#rmic-lab #ml-out-tau{white-space:nowrap}
+#rmic-lab .eye-caption>span:first-child{line-height:1.6}
+#rmic-lab #ml-side .ml-knob input{min-width:0}
+#rmic-lab .eye-compare>span{white-space:nowrap}
+#rmic-lab #ml-plot{width:100%}
+#rmic-lab button.ml-action:hover,#rmic-lab button.ml-action:focus-visible{color:var(--on)}
+#rmic-lab .ml-stat strong small{font-size:14px;vertical-align:baseline}
+#rmic-lab .ml-stat strong small.angle{font-size:1em;color:inherit;margin-left:0}
+#rmic-lab .ml-stat strong small.squared{font-size:14px}
+@media(min-width:1000px) and (max-height:750px){
+ #rmic-lab .ml-eyebrow{padding-top:12px}
+}
+@container(max-width:730px){
+ #rmic-lab h2{margin-bottom:7px;text-wrap:pretty}
+ #rmic-lab .eye-caption{font-size:13px;gap:4px 10px}
+ #rmic-lab .ml-eyebrow{gap:3px 10px;padding-top:12px}
+ #rmic-lab .eye-context{font-size:12px}
+ #rmic-lab .eye-context svg{display:none}
+ #rmic-lab .eye-compare{font-size:13px}
+}
+@container(max-width:650px){
+ #rmic-lab .ml-explain{margin-top:0}
+}
+@container(max-width:460px){
+ #rmic-lab .eye-compare{font-size:12px;gap:5px 8px}
+ #rmic-lab .eye-context{letter-spacing:-.15px}
+ #rmic-lab .eye-caption{margin-bottom:8px}
+ #rmic-lab .eye-key{font-size:12px}
+ #rmic-lab .ml-eyebrow{gap:3px 6px}
+ #rmic-lab #ml-chapter{letter-spacing:.05px}
+ #rmic-lab .ml-stat strong{font-size:16px}
+ #rmic-lab .ml-stat small{font-size:12px}
+}
+@container(max-width:395px){
+ #rmic-lab .ml-casehead{gap:1px}
+}
+@container(max-width:345px){
+ #rmic-lab .ml-stat strong{font-size:14px}
+ #rmic-lab .ml-stat>span{font-size:12px}
+}
+
+
+#rmic-lab{color-scheme:light;--left:#00897c;--violet:#9354c5;--teal:#2166ce;--accent:#195abe;--amber:#ce6a1f;--ink:#1b2a43;--sub:#526279;--active:#eaf2ff;--panel:#f4f7fc;--faint:#f5f8fc;--shade:#d4dfec;--rule:#dce4ef;--paper:white;--on:white}
+#rmic-lab .ml-logo b{font:700 24px/1.2 "Segoe UI",sans-serif;letter-spacing:-.7px}
+#rmic-lab .ml-head{gap:6px 14px}
+#rmic-lab .ml-line{gap:6px}
+#rmic-lab .ml-chips{min-width:0;flex-wrap:wrap}
+#rmic-lab .ml-chips button{padding-inline:5px}
+#rmic-lab .ml-ends{gap:8px}
+#rmic-lab .ml-order{flex-wrap:wrap}
+#rmic-lab #ml-side .ml-line{flex-wrap:wrap}
+#rmic-lab .ml-knob input{min-width:0}
+#rmic-lab .ml-key .ml-dash{border-top-style:dashed}
+#rmic-lab .ml-rankpanel .ml-knob output{font-size:1.1rem;line-height:1.28;font-weight:650;color:var(--accent)}
+#rmic-lab .ml-gap-key{display:inline-block;width:17px;height:2px;background:var(--c)}
+#rmic-lab[data-step="2"] #ml-side{gap:13px}
+#rmic-lab .ml-fit-formula{font-size:17px;letter-spacing:.15px;color:var(--ink);font-weight:600}
+#rmic-lab .ml-coefficient{min-width:0}
+#rmic-lab .ml-coefficient .ml-line{color:var(--ink);font-size:14px;font-weight:600}
+#rmic-lab .ml-coefficient input[type=number]{width:84px;max-width:100%;padding:4px 5px;border:1px solid var(--shade);border-radius:6px;background:var(--paper);color:var(--accent);font:600 14px/1.35 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+#rmic-lab .ml-coefficient input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#rmic-lab .ml-coefficient .ml-knob input{margin-top:5px}
+#rmic-lab[data-step="2"] #ml-readout{grid-template-columns:minmax(0,1fr);gap:8px}
+#rmic-lab .ml-gap-caption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin-bottom:1px}
+#rmic-lab .ml-gap-caption b{font-size:14px;font-weight:600}
+#rmic-lab .ml-gap-caption span{font-size:12px;color:var(--sub)}
+#rmic-lab .ml-gap-row{display:grid;align-items:center;grid-template-columns:5em minmax(0,1fr) 3.2em;gap:10px;color:var(--sub);line-height:1.25}
+#rmic-lab .ml-gap-row strong{font-size:18px;line-height:1.2;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+#rmic-lab .ml-error-track{display:block;height:6px;overflow:hidden;border-radius:4px;background:var(--rule)}
+#rmic-lab .ml-error-track i{display:block;height:100%;background:#879db7;border-radius:inherit}
+#rmic-lab .ml-gap-row:last-child .ml-error-track i{background:var(--teal)}
+#rmic-lab .ml-gap-row:last-child strong{color:var(--teal)}
+@container(max-width:390px){
+ #rmic-lab .ml-gap-row{font-size:13px;gap:6px}
+ #rmic-lab .ml-gap-row strong{font-size:16px}
+}
+#rmic-lab .ml-outer-weights{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px}
+#rmic-lab .ml-outer-weights>span{display:inline-flex;align-items:center;gap:5px}
+#rmic-lab .ml-outer-weights b{color:var(--ink);font-weight:600}
+#rmic-lab[data-step="3"] #ml-side{gap:12px}
+#rmic-lab[data-step="3"] .ml-stat:last-child.withheld strong{color:var(--sub)}
+#rmic-lab[data-step="3"] .ml-stat:last-child strong{overflow-wrap:normal}
+#rmic-lab[data-step="3"] .ml-chips button{display:flex;flex-direction:column;gap:1px;padding:5px 3px;line-height:1.38}
+#rmic-lab .ml-case-title{display:inline-flex;align-items:center;gap:5px}
+#rmic-lab .ml-case-cue{font-size:12px;font-weight:400;color:var(--sub);white-space:normal}
+#rmic-lab .ml-case-cue.kept{color:var(--accent);font-weight:500}
+#rmic-lab .ml-action{white-space:normal}
+#rmic-lab .weight>span{display:inline-flex;align-items:center;gap:5px}
+#rmic-lab .ml-stat{min-width:0}
+#rmic-lab .ml-stat>span{font-size:14px}
+#rmic-lab[data-step="0"] #ml-readout{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.14fr)}
+#rmic-lab .weight strong{font-weight:400;color:#425267}
+#rmic-lab .weight.biggest strong{font-weight:780;color:var(--ink)}
+#rmic-lab .weight.biggest>span{font-weight:700;color:var(--ink)}
+#rmic-lab .prediction{padding-left:14px;border-left:1px solid var(--rule)}
+#rmic-lab .ml-stat strong{line-height:1.24;overflow-wrap:anywhere}
+#rmic-lab[data-step="3"] .ml-stat:first-child>span::before{content:"";display:inline-block;width:11px;margin-right:5px;vertical-align:middle;border-top:2px dashed var(--left)}
+#rmic-lab[data-step="3"] #ml-readout{grid-template-columns:repeat(2,minmax(0,1fr))}
+#rmic-lab #ml-side{justify-content:space-evenly}
+#rmic-lab #ml-samples{align-items:start}
+#rmic-lab .ml-sample{align-self:stretch}
+#rmic-lab .ml-action:focus-visible,#rmic-lab button:focus-visible,#rmic-lab input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#rmic-lab #ml-plot{margin:6px 0 0}
+#rmic-lab #ml-gaze{margin:9px 0 12px}
+@container(max-width:780px){
+ #rmic-lab .ml-head{display:block;padding-top:9px}
+ #rmic-lab .ml-logo{display:none}
+ #rmic-lab nav{display:flex;justify-content:space-around;gap:5px;flex-wrap:wrap}
+ #rmic-lab nav button{height:42px;font-size:14px}
+}
+@container(min-width:480px) and (max-width:730px){
+ #rmic-lab #ml-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #rmic-lab #ml-side>:last-child:nth-child(odd){grid-column:span 2}
+}
+
+@container(max-width:470px){
+ #rmic-lab nav{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+ #rmic-lab nav button{height:36px}
+ #rmic-lab .ml-key{gap:5px 10px}
+ #rmic-lab .ml-chips button{padding-inline:4px}
+ #rmic-lab .ml-stat>span{font-size:12px}
+ #rmic-lab .ml-stat strong{font-size:16px}
+ #rmic-lab .prediction{padding-left:7px}
+ #rmic-lab #ml-readout{gap:5px}
+ #rmic-lab .weight>span{gap:3px}
+ #rmic-lab .weight .ml-dot{width:7px;height:7px}
+ #rmic-lab[data-step="3"] .ml-stat:first-child>span::before{display:none}
+}
+@container(max-width:365px){
+ #rmic-lab[data-step="0"] #ml-readout{grid-template-columns:repeat(2,1fr);gap:10px}
+ #rmic-lab .prediction{padding:0;border:0}
+}
+/* Stage I. Compare the cases first, then explore the temperature plane. */
+#rmic-lab #ml-compare{display:grid;grid-template-columns:minmax(0,1fr);gap:17px;align-items:start;--a-ink:#1c5ebb;--b-ink:#ab5216}
+#rmic-lab .ml-comparison{min-width:0}
+#rmic-lab .ml-mini{height:clamp(124px,15.4cqw,166px);margin:3px 0 0}
+#rmic-lab .ml-total{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;padding:6px 0 0;color:var(--sub);font-size:14px;font-weight:500}
+#rmic-lab .ml-total strong{font-size:25px;color:var(--label);letter-spacing:-.025em;line-height:1.18;font-weight:650}
+#rmic-lab .density-key,#rmic-lab .density-key span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 19px;font-size:13px;vertical-align:middle}
+#rmic-lab .density-key span{gap:6px;white-space:nowrap}
+#rmic-lab .density-key i{width:22px;height:0;display:inline-block;border-top:2.5px solid var(--ink)}
+#rmic-lab .density-key .original-key{height:11px;width:15px;background:#e1e7ef;border:0;border-radius:2px}
+#rmic-lab .density-key .struct-key{border-top-style:dashed}
+#rmic-lab .ml-rankpanel{min-width:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(246px,1fr);align-items:center;gap:10px clamp(25px,5cqw,60px);background:var(--panel);border-radius:12px;padding:15px clamp(15px,2.5cqw,26px) 16px}
+#rmic-lab .ml-map,#rmic-lab .ml-controls{min-width:0}
+#rmic-lab .rank-heading{grid-column:1/-1;flex-wrap:wrap;gap:5px 16px;line-height:1.4}
+#rmic-lab .rank-heading strong{font-size:17px;font-weight:630}
+#rmic-lab #ml-mapHelp{flex:1;font-size:13px;color:var(--sub)}
+#rmic-lab #ml-ranking{height:clamp(209px,21.4cqw,231px);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+#rmic-lab .temperature-inputs{display:grid;grid-template-columns:1fr;gap:6px}
+#rmic-lab .ml-rankpanel .ml-knob+.ml-knob{margin-top:0}
+#rmic-lab .ml-path-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;margin-top:4px}
+#rmic-lab #ml-pathLabel{margin:0;white-space:nowrap}
+#rmic-lab #ml-equalT{min-height:28px;margin-left:auto;line-height:1.35}
+#rmic-lab #ml-equalT:hover{text-decoration-thickness:2px}
+#rmic-lab #ml-ranking:focus-visible{outline-offset:1px;outline:2px solid var(--accent);border-radius:6px}
+#rmic-lab #ml-ranking[data-dragging="true"]{cursor:grabbing}
+#rmic-lab #ml-ranking text{stroke:none;pointer-events:none}
+#rmic-lab #ml-ranking text.map-region{font-size:15px;font-weight:700;stroke-width:4px;stroke-linejoin:round;paint-order:stroke fill}
+#rmic-lab #ml-ranking .map-region.region-a{fill:#154d9b;stroke:#dfedff}
+#rmic-lab #ml-ranking .map-region.region-b{fill:#954210;stroke:#ffead8}
+#rmic-lab .map-caption,#rmic-lab .map-caption>span{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.35}
+#rmic-lab .map-caption{justify-content:space-between;color:var(--sub);flex-wrap:wrap;min-height:28px}
+#rmic-lab .origin-mark{height:9px;width:9px;border-radius:50%;background:white;border:1.6px solid var(--ink)}
+#rmic-lab .temperature-inputs .ml-knob input{margin:5px 0 9px}
+#rmic-lab .temperature-inputs .ml-knob .ml-line{gap:2px 6px;flex-wrap:wrap;line-height:1.25}
+#rmic-lab .temperature-inputs .ml-knob strong{font-weight:580;font-size:14px}
+#rmic-lab .ml-rankpanel .temperature-inputs .ml-knob output{font-size:16px}
+#rmic-lab .ml-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+#rmic-lab .ml-presets button{min-height:35px;padding:6px 2px}
+#rmic-lab .ml-presets button:active{background:var(--active)}
+#rmic-lab .ml-order{padding-top:10px;margin-top:14px}
+#rmic-lab #ml-match[data-mode="correct"]{color:#18634c;background:#e0f2eb}
+#rmic-lab #ml-match[data-mode="reverse"]{color:#77401b;background:#ffead8}
+#rmic-lab .ml-sronly{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container(max-width:800px){
+ #rmic-lab #ml-mapHelp{order:2;flex-basis:100%}
+ #rmic-lab .ml-rankpanel{gap:10px 22px}
+}
+@container(max-width:650px){
+ #rmic-lab #ml-compare{gap:14px}
+ #rmic-lab .ml-rankpanel{grid-template-columns:minmax(0,1fr);padding:12px 14px;gap:7px}
+ #rmic-lab .ml-controls{display:contents}
+ #rmic-lab .temperature-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;grid-area:2 / 1}
+ #rmic-lab .temperature-inputs .ml-knob input{margin:4px 0 0}
+ #rmic-lab #ml-ranking{height:clamp(190px,52cqw,239px)}
+ #rmic-lab .ml-order{margin-top:5px}
+ #rmic-lab .ml-presets{margin-top:0}
+ #rmic-lab .ml-presets button{min-height:40px}
+ #rmic-lab .ml-mini{height:116px}
+ #rmic-lab .ml-total strong{font-size:21px}
+ #rmic-lab .ml-total{padding-top:4px;font-size:13px;gap:3px}
+ #rmic-lab .density-key{gap:4px 12px}
+}
+@container(max-width:440px){
+ #rmic-lab .ml-rankpanel{padding:10px 11px}
+ #rmic-lab .rank-heading strong,#rmic-lab .ml-rankpanel .temperature-inputs .ml-knob output{font-size:15px}
+ #rmic-lab .temperature-inputs .ml-knob strong,#rmic-lab .ml-presets button{font-size:13px}
+ #rmic-lab .map-caption>span,#rmic-lab #ml-pathLabel,#rmic-lab #ml-equalT,#rmic-lab #ml-mapHelp{font-size:12px}
+ #rmic-lab .ml-order{gap:6px}
+ #rmic-lab #ml-match{font-size:13px;padding:4px 6px}
+ #rmic-lab .ml-mini{height:105px}
+ #rmic-lab .density-key span{font-size:12px;gap:4px}
+ #rmic-lab .density-key{gap:4px 9px}
+ #rmic-lab .density-key i{width:17px}
+ #rmic-lab .ml-total strong{font-size:19px}
+}
+@container(max-width:365px){
+ #rmic-lab .ml-total{display:grid;padding-top:3px}
+ #rmic-lab .map-caption{gap:3px}
+ #rmic-lab .ml-total strong{font-size:18px}
+}
+/* Component weights for the two Stage I terms. */
+#rmic-lab .term-block{margin-top:10px;min-width:0;font-variant-numeric:tabular-nums;color:var(--sub)}
+#rmic-lab .term-block+.term-block{margin-top:15px}
+#rmic-lab .term-head,#rmic-lab .term-weights{display:flex;justify-content:space-between;align-items:center}
+#rmic-lab .term-head{font-size:14px;line-height:1.4;gap:3px 7px}
+#rmic-lab .term-head>span,#rmic-lab .term-weights>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#rmic-lab .term-head>span:before{content:"";width:9px;height:9px;border-radius:2px;background:#8399b0;flex:none}
+#rmic-lab .term-struct .term-head>span:before{background:var(--sample)}
+#rmic-lab .term-head b{font-weight:620;color:var(--ink);font-size:15px;line-height:1.3}
+#rmic-lab .term-weights{font-size:13px;line-height:1.35;margin:4px 0 6px}
+#rmic-lab .term-weights .ml-dot{height:6px;width:6px}
+#rmic-lab .term-strip{display:flex;gap:1px;height:4px;overflow:hidden;border-radius:3px;background:var(--paper)}
+#rmic-lab .term-strip i{flex-basis:0;flex-shrink:1;background:var(--c)}
+#rmic-lab .ml-sample .ml-total{border-top:1px solid var(--rule);padding-top:8px;margin-top:12px}
+@container(max-width:520px){
+ #rmic-lab .term-block{margin-top:7px}
+ #rmic-lab .term-block+.term-block{margin-top:11px}
+ #rmic-lab .term-head{font-size:13px;gap:3px}
+ #rmic-lab .term-head>span{gap:4px}
+ #rmic-lab .term-head>span:before{width:7px;height:7px}
+ #rmic-lab .term-head b{font-size:14px}
+ #rmic-lab .term-weights{font-size:12px;line-height:1.4;margin:4px 0}
+ #rmic-lab .term-weights>span{gap:3px}
+ #rmic-lab .term-weights .ml-dot{width:5px;height:5px}
+ #rmic-lab .ml-sample .ml-total{padding-top:6px;margin-top:9px}
+}
+@container(max-width:390px){
+ #rmic-lab .term-head,#rmic-lab .term-head b{font-size:12px}
+ #rmic-lab .term-weights{font-size:11px}
+ #rmic-lab .term-weights>span{gap:2px}
+ #rmic-lab .term-weights .ml-dot{width:4px;height:4px}
+}
+@container(max-width:340px){
+ #rmic-lab .term-head{flex-direction:column;align-items:flex-start;gap:0}
+ #rmic-lab .term-weights .ml-dot{display:none}
+ #rmic-lab .term-weights{font-size:10.5px}
+}
+#rmic-lab .ml-casefacts{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--sub);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+#rmic-lab .ml-casefacts>*{white-space:nowrap}
+#rmic-lab .ml-casefacts>*+*::before{content:"·";display:inline-block;color:var(--sub);font-weight:400;margin:0 6px}
+@container(max-width:800px){
+ #rmic-lab .ml-casefacts{font-size:13px}
+}
+@container(max-width:700px){
+ #rmic-lab .ml-casehead{flex-direction:column;align-items:flex-start}
+}
+@container(max-width:480px){
+ #rmic-lab .ml-casefacts{font-size:12px}
+ #rmic-lab .ml-casefacts>b{flex-basis:100%}
+ #rmic-lab .ml-casefacts>b::before{display:none}
+}
+@container(max-width:360px){
+ #rmic-lab .ml-casefacts>*+*::before{margin:0 4px}
+}
+@container(max-width:300px){
+ #rmic-lab .ml-casefacts{flex-direction:column}
+ #rmic-lab .ml-casefacts>*+*::before{display:none}
+}
+/* EyeTracking results. Keep playback controls below the plotted axes. */
+#results .eye-example{max-width:1000px;width:min(100%,108vh)}
+@media(max-width:600px){#results .eye-example{width:min(calc(100% - 16px),108vh)}}
+.gaze-player{width:100%;background:white;position:relative}
+.gaze-player video,.gaze-player canvas{display:block;width:100%;height:auto;aspect-ratio:1168/900;object-fit:contain;background:white}
+.gaze-controls{display:flex;align-items:center;gap:14px;padding:9px 3px 0;margin-top:5px;border-top:1px solid var(--rule);font-size:.92rem;color:#485c77}
+.gaze-controls button{display:grid;place-items:center;min-width:36px;min-height:36px;border-radius:6px;color:#244c7f}
+.gaze-controls button:hover{background:#edf3fb;color:#155bb1}
+.gaze-controls svg{width:20px;height:20px}
+.gaze-controls input{flex:1;min-width:44px;width:100%;height:24px;accent-color:var(--blue);margin:0;cursor:pointer}
+.gaze-controls output{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.88rem}
+.gaze-controls input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.gaze-player:fullscreen{display:flex;flex-direction:column;justify-content:center;padding:8px;background:#fff}
+.gaze-player:fullscreen video,.gaze-player:fullscreen canvas{min-height:0;max-height:calc(100vh - 78px);object-fit:contain}
+.gaze-player:fullscreen .gaze-controls{margin:6px auto 0;width:min(100%,1080px)}
+@media(max-width:600px){.gaze-controls{gap:6px;padding:6px 0 0}.gaze-controls output{font-size:12px}.gaze-controls button{min-height:40px}}
+/* Manuscript headings, figures and calibration readout */
+#paper-title{max-width:1010px}
+@media(min-width:930px){#paper-title{font-size:clamp(2.2rem,3.84vw,2.93rem)}}
+.details-text sub,.fig-note sub{vertical-align:sub}
+.author-block sup{font-size:.69em;line-height:0}
+.author-note{font-size:.92rem;color:#5c6674;margin-top:4px}
+#results .results-lead{max-width:880px;margin-bottom:32px}
+.details-text sub,.fig-note sub{font-size:.72em;line-height:0}
+#rmic-lab .ml-gap-row{grid-template-columns:5em minmax(0,1fr) 4.9em}
+#rmic-lab .ml-gap-row strong{white-space:nowrap}
+#rmic-lab .ml-gap-caption b{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.publication-links{display:flex;max-width:360px;justify-content:center;flex-wrap:wrap}.publication-links .button{padding:0 .85rem}.author-note{font-size:.86rem}}
+</style>
+</head>
+<body>
+<!-- Classic Academic Project Page Template layout, customized for RMiC. -->
+<section class="hero" id="top" aria-labelledby="paper-title">
+ <div class="hero-body">
+  <div class="container is-max-desktop">
+   <div class="columns is-centered">
+    <div class="column has-text-centered">
+     <h1 class="title is-1 publication-title" id="paper-title"><span class="name">RMiC</span>: Ranked Mixture-Based Uncertainty <br class="desktop-break">Calibration for Medical Image Regression</h1>
+     <div class="is-size-5 publication-authors">
+      <span class="author-block">Yi Yang</span>, <span class="author-block">Qin Wang</span>, <span class="author-block">Zeju Li<sup>*</sup></span>, <span class="author-block">Yi Guo<sup>*</sup></span>, <span class="author-block">Yuanyuan Wang<sup>*</sup></span>
+     </div>
+     <div class="adni">for the Alzheimer’s Disease Neuroimaging Initiative</div>
+     <div class="affiliation">College of Biomedical Engineering, Fudan University, Shanghai 200433, China</div>
+     <div class="author-note">* Corresponding authors</div>
+     <div class="publication-links" role="navigation" aria-label="Project resources">
+      <a class="button is-normal is-rounded is-dark" href="#method"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Method</a>
+      <a class="button is-normal is-rounded demo-link" href="#demo"><svg viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Interactive Demo</a>
+      <a class="button is-normal is-rounded is-dark" href="#results"><svg viewBox="0 0 24 24"><path d="M4 3v17h17M8 16v-4m5 4V6m5 10V9"/></svg>Results</a>
+      <a class="button is-normal is-rounded is-dark" href="https://github.com/fdu-farm/RMiC" target="_blank" rel="noopener noreferrer" aria-label="RMiC code on GitHub, repository access required" title="GitHub repository · access required"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Code</a>
+      <a class="button is-normal is-rounded is-dark" href="#BibTeX"><svg viewBox="0 0 24 24"><path d="M9 4h-1q-3 0-3 3v2q0 3-3 3 3 0 3 3v2q0 3 3 3h1m6-16h1q3 0 3 3v2q0 3 3 3-3 0-3 3v2q0 3-3 3h-1"/></svg>BibTeX</a>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="section hero is-light" id="abstract" aria-labelledby="abstract-title">
+ <div class="container is-max-desktop">
+  <div class="columns is-centered has-text-centered">
+   <div class="column is-four-fifths">
+    <h2 class="title is-3" id="abstract-title">Abstract</h2>
+    <div class="content has-text-justified">
+     <p>Reliable uncertainty estimation is vital for medical image regression under domain shifts. Yet many existing methods prematurely collapse uncertainty into a single scalar before calibration, discarding structural cues needed to rectify sample rankings and weakening calibration on unseen domains. We introduce Ranked Mixture-based Calibration (RMiC), which preserves Gaussian mixture structure by decomposing uncertainty into local and structured terms. RMiC adapts temperature scaling from classification to continuous regression in two stages. It first reshapes mixture probabilities to improve uncertainty ranking without altering point predictions, then aligns uncertainty magnitude with empirical errors through a rank-preserving affine fit to bin averages. This allows RMiC to correct ranking errors that global scalar rescaling leaves unchanged. Moreover, probability-weighted component offsets enable selective prediction of overestimation or underestimation, a capability absent from scalar variance estimates. We evaluate RMiC under synthetic and real-world shifts on four 2D and 3D regression tasks in echocardiography, dermoscopy, and MRI. Relative to the strongest overall baseline for each metric, RMiC reduces average expected normalized calibration error by 34.9% and average normalized area under the sparsification error curve by 10.8%. Across three eye-tracking test sets, RMiC predicts error direction with up to 90.04% balanced accuracy on samples with strong directional signals.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+<section id="demo" class="section has-text-centered" aria-labelledby="demo-title">
+ <div class="container is-wide">
+  <h2 id="demo-title" class="title is-3">Interactive Demo</h2>
+  <p class="lead" id="demoIntro">Explore four experiments with simulated EyeTracking data.</p>
+  <div class="labcontrols">
+   <button id="restart" class="utility"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.1-5.4L4 9M4 3v6h6"/></svg>Reset demo</button>
+  </div>
+  <div class="experiment"><div id="rmic-lab" lang="en">
+  <header class="ml-head">
+    <div class="ml-logo"><b>RMiC</b></div>
+    <nav aria-label="Experiments">
+      <button type="button" data-page="0">Mixture</button>
+      <button type="button" data-page="1">Risk ranking</button>
+      <button type="button" data-page="2">Calibration</button>
+      <button type="button" data-page="3">Direction</button>
+    </nav>
+  </header>
+  <main>
+    <div class="ml-eyebrow"><span id="ml-chapter"></span><span class="eye-context"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3.7"/></svg>EyeTracking · <span id="ml-sim">Simulated data</span></span></div>
+    <h2 id="ml-title"></h2>
+    <div class="eye-caption"><span id="ml-guide"></span><div id="ml-markers"></div></div>
+    <div class="ml-work">
+      <div class="ml-left">
+        <div class="ml-key" id="ml-key"></div>
+        <div id="ml-plot">
+          <svg id="ml-svg" role="img" aria-label="Predictive density"></svg>
+          <div id="ml-tip" hidden></div>
+        </div>
+        <div id="ml-gaze">
+          <svg id="ml-band" role="img" class="eye-band" aria-label="Horizontal gaze position"></svg>
+          <div class="eye-compare"><span><span id="ml-pred-label">Prediction</span> <b id="ml-pred-v"></b></span><span>GT <b id="ml-ref-v"></b></span><strong id="ml-gap-v"></strong></div>
+        </div>
+        <div id="ml-readout" aria-live="polite"></div>
+      </div>
+      <aside id="ml-side" aria-label="Experiment controls"></aside>
+    </div>
+    <section id="ml-compare" aria-label="Risk ranking" hidden>
+      <div class="ml-comparison">
+        <div class="ml-samples" id="ml-samples"></div>
+      </div>
+      <aside class="ml-rankpanel" aria-label="Risk ranking by temperature">
+        <div class="rank-heading ml-line">
+          <strong id="ml-mapTitle"></strong>
+          <span id="ml-mapHelp"></span>
+          <button type="button" class="ml-link" id="ml-resetT"></button>
+        </div>
+        <div class="ml-map">
+          <svg id="ml-ranking" tabindex="0" role="group" aria-describedby="ml-mapHelp ml-keyHelp" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"></svg>
+          <div class="map-caption">
+            <span><i class="origin-mark"></i><span id="ml-originLabel"></span></span>
+          </div>
+          <span id="ml-keyHelp" class="ml-sronly"></span>
+        </div>
+        <div class="ml-controls">
+          <div class="temperature-inputs">
+            <label class="ml-knob" for="ml-tl">
+              <span class="ml-line"><strong id="ml-localLabel"></strong><output for="ml-tl" id="ml-out-tl"></output></span>
+              <input id="ml-tl" type="range" min="0.5" max="2" step=".01" value="1">
+            </label>
+            <label class="ml-knob" for="ml-ts">
+              <span class="ml-line"><strong id="ml-structLabel"></strong><output for="ml-ts" id="ml-out-ts"></output></span>
+              <input id="ml-ts" type="range" min="0.5" max="2" step=".01" value="1">
+            </label>
+          </div>
+          <div class="ml-path-heading">
+            <p class="ml-muted" id="ml-pathLabel"></p>
+            <button type="button" class="ml-link" id="ml-equalT"><span id="ml-tieLabel"></span></button>
+          </div>
+          <div class="ml-presets" role="group" aria-labelledby="ml-pathLabel">
+            <button type="button" id="ml-localPath"></button>
+            <button type="button" id="ml-structPath"></button>
+            <button type="button" id="ml-jointPath"></button>
+          </div>
+          <div class="ml-order" aria-live="polite" aria-atomic="true">
+            <div><span id="ml-scoreLabel"></span><strong id="ml-order"></strong></div>
+            <div><span id="ml-errorLabel"></span><strong>B &gt; A</strong></div>
+            <span id="ml-match"></span>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+</div>
+  <p class="fig-note" id="demoCaption">The demo uses three Gaussian components and fixes α at 0.5.</p>
+ </div>
+</section>
+<section class="section has-text-centered hero is-light" aria-labelledby="method-title" id="method">
+ <div class="container is-wide">
+  <h2 id="method-title" class="title is-3">Method</h2>
+  <p class="lead">The mean of the highest-weight Gaussian gives the point prediction. RMiC keeps that prediction fixed while calibrating uncertainty on held-out source data.</p>
+  <figure class="paper-fig">
+   <button type="button" class="zoomable" aria-label="Enlarge the RMiC framework" title="Click to enlarge" data-pdf="./method.pdf">
+    <img class="paper-img" src="./method.png" width="2909" height="1500" loading="lazy" decoding="async" alt="RMiC training, two-stage calibration on source data, and deployment of the frozen MDN under domain shifts.">
+   </button>
+   <figcaption class="fig-note">Fig. 3. A single forward pass gives the point prediction, calibrated uncertainty and a cue about the direction of error.</figcaption>
+  </figure>
+  <div class="details-text">
+   <p><strong>Stage I · Risk ranking.</strong> RMiC considers how wide each Gaussian is and how far its mean lies from the prediction. It learns a separate temperature for each signal and combines them to rank cases by expected error.</p>
+   <p><strong>Stage II · Scale alignment.</strong> RMiC groups cases with similar scores and fits a line to match each group’s average uncertainty to its mean squared error. A positive slope preserves the ranking.</p>
+   <p><strong>Error direction.</strong> A separate temperature adjusts the mixture weights. A weighted mean well above the prediction suggests underestimation, while one well below suggests overestimation. The demo uses the MDN weights directly.</p>
+  </div>
+ </div>
+</section>
+<section class="section has-text-centered" id="results" aria-labelledby="result-title">
+ <div class="container is-wide">
+  <h2 class="title is-3" id="result-title">Main Results</h2>
+  <p class="lead results-lead">RMiC achieved the lowest mean ENCE in all seven shift settings and the lowest mean nAUSE in six. Across settings, it reduced average ENCE by <strong>34.9%</strong> and average nAUSE by <strong>10.8%</strong> relative to the strongest overall baseline for each metric.</p>
+  <figure class="paper-fig">
+   <button type="button" class="zoomable" aria-label="Enlarge Table II" title="Click to enlarge">
+    <img class="paper-img" src="./Metric.png" width="1786" height="1022" loading="lazy" decoding="async" alt="Table II. ENCE and nAUSE across four tasks and seven shift settings. Bold values indicate the lowest mean in each column.">
+   </button>
+   <figcaption class="fig-note">Table II. Mean ± standard deviation over five runs. Lower ENCE indicates closer agreement between uncertainty and error magnitude. Lower nAUSE indicates better error ranking. On BrainAge (ADNI), AUX had lower nAUSE than RMiC (0.600 vs. 0.630) but higher ENCE (0.742 vs. 0.397).</figcaption>
+  </figure>
+  <h3>Calibration and ranking on EchoEF</h3>
+  <figure class="paper-fig">
+   <button type="button" class="zoomable" aria-label="Enlarge the EchoEF comparison" title="Click to enlarge" data-pdf="./six_methods_ENCE_nAUSE.pdf">
+    <img class="paper-img" src="./six_methods_ENCE_nAUSE.png" width="1432" height="489" loading="lazy" decoding="async" alt="EchoEF with lateral blur at severity level 1. RMiC achieves 35.10% ENCE and 0.6368 nAUSE.">
+   </button>
+   <figcaption class="fig-note">EchoEF with lateral blur at severity level 1 (Fig. 4). RMiC achieved the lowest ENCE (35.10%) and nAUSE (0.6368) of the six methods shown. The top row compares estimated uncertainty with observed error. The bottom row shows how normalized MAE falls as the most uncertain cases are removed.</figcaption>
+  </figure>
+  <h3 id="eye-result-title">Error direction on EyeTracking</h3>
+  <figure class="paper-fig eye-example" aria-labelledby="eye-result-title">
+   <div class="gaze-player" id="gaze-player">
+    <video id="eye-video" width="1168" height="900" muted loop playsinline preload="none" aria-labelledby="eye-result-title" aria-describedby="eye-caption">
+     EyeTracking results for different acceptance thresholds.
+    </video>
+    <canvas id="eye-preview" width="1168" height="900" role="img" aria-labelledby="eye-result-title" aria-describedby="eye-caption" hidden></canvas>
+    <div class="gaze-controls" role="group" aria-label="EyeTracking playback" hidden>
+     <button id="eye-toggle" type="button" aria-label="Play" title="Play"></button>
+     <input id="eye-seek" type="range" min="0" max="59" step="1" value="0" aria-label="Video frame">
+     <output id="eye-time" aria-live="off">0.00 / 3.00 s</output>
+     <button type="button" id="eye-full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+    </div>
+   </div>
+   <figcaption id="eye-caption" class="fig-note">On Nau2018-Motion, balanced accuracy reached <strong>90.04%</strong> at a relative threshold of 1 (Fig. 6). Across the three EyeTracking test sets, it averaged <strong>74.66%</strong> for the top 10% of cases by |<i>D</i><sub>RMiC</sub>| and <strong>70.76%</strong> for the top 50% (Table III). A separate threshold chosen on source data retained 4.51% of test cases with 76.36% balanced accuracy.</figcaption>
+  </figure>
+ </div>
+</section>
+<section class="section hero is-light" id="BibTeX" aria-labelledby="cite-title">
+ <div class="container is-max-desktop">
+  <h2 class="title is-3" id="cite-title">BibTeX</h2>
+  <p class="lead" id="citation">The citation will be added when the paper record becomes publicly available.</p>
+ </div>
+</section>
+<footer class="footer">
+ <div class="container has-text-centered">
+  <p>Adapted from the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template/tree/original-version" target="_blank" rel="noopener">Academic Project Page Template</a> by Eliahu Horwitz and the <a href="https://nerfies.github.io/" target="_blank" rel="noopener">Nerfies</a> project page.</p>
+  <p>Page layout licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. <a href="#top">Back to top</a></p>
+ </div>
+</footer>
+<dialog id="viewer" aria-label="Enlarged manuscript figure">
+ <div class="viewer-toolbar"><a id="source-figure" class="utility" target="_blank" rel="noopener" hidden>Open PDF</a><button id="magnify" class="utility">Zoom in</button><button class="utility" id="close">Close</button></div>
+ <div class="viewport"><img alt="" id="viewImage"></div>
+</dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+;(()=>{
+// A and B are fixed illustrative cases, not members of the calibration set.
+ const base=()=>({m:[-4,0,4],s:[1.4,1.2,1.7],p:[.15,.55,.30]});
+ const second={m:[-6,0,6],s:[3.85,1.6,3.35],p:[.07,.90,.03]};
+ const cases=[base(),second],targets=[1.5,-3];
+ const limits=[[-8,-2],[-1.5,1.5],[2,8]];
+ // The direction examples are independent of the temperature-ranking cases.
+ // In B, equal side widths make the two peak heights proportional to the side weights.
+ const directionCases=[cases[0],{m:second.m,s:[1.45,1.25,1.45],p:[.30,.55,.15]}];
+ // Transfer mass only between the two outer components.
+ // The admissible side is fixed by the original mixture. GT is used only for comparison.
+ const directionDefaults=mix=>({gap:Math.round(100*(mix.p[2]-mix.p[0])),distance:mix.m[2]});
+ function sideBounds(mix){
+   const maxGap=Math.min(25,Math.round(100*(1-mix.p[1]))-2);
+   return mix.p[2]>mix.p[0]?[0,maxGap]:[-maxGap,0];
+ }
+ function directionMix(i){
+   const m=directionCases[i],{gap,distance}=state.edits[i],sides=Math.round(100*(1-m.p[1]));
+   return {m:[-distance,0,distance],s:m.s,p:[(sides-gap)/200,m.p[1],(sides+gap)/200]};
+ }
+ const initial=()=>({page:0,part:2,mix:base(),tl:1,ts:1,beta:1,gamma:0,which:0,tau:.20,edits:directionCases.map(directionDefaults)});
+ const fix=(v,n=2)=>(Math.round((v+Number.EPSILON*Math.max(10,Math.abs(v)*8))*10**n)/10**n).toFixed(n);
+ const clean=(v,n=1)=>String(Number(fix(v,n))),pct=p=>clean(100*p)+'%',clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const sum=v=>v.reduce((a,b)=>a+b,0),avg=v=>sum(v)/v.length;
+ const weighted=(p,fn)=>sum(p.map((v,i)=>v*fn(i)));
+ const signed=(v,n=2)=>{const x=Number(fix(v,n));return (x<0?'−':x>0?'+':'')+clean(Math.abs(x),n)};
+ const angle=(v,n=2)=>signed(v,n)+'°';
+ // Eq. (5). Taking the log of raw softmax probabilities recovers logits up to a shared constant.
+ function reweight(p,t){
+   if(!(t>0))throw Error('A temperature must be positive.');
+   const logs=p.map(x=>Math.log(x)), top=Math.max(...logs);
+   const exp=logs.map(x=>Math.exp((x-top)/t)), z=sum(exp);
+   return exp.map(v=>v/z);
+ }
+ function stats(mix,tl=1,ts=1){
+   const {p,m,s}=mix, k=p.indexOf(Math.max(...p)), mu=m[k], mean=weighted(p,i=>m[i]);
+   const wl=reweight(p,tl),ws=reweight(p,ts);
+   const l=weighted(wl,i=>s[i]**2), u=weighted(ws,i=>(m[i]-mu)**2);
+   // Demo settings: alpha = 0.5 in Eq. (7) and T_d = 1 in Eq. (11), so direction uses the original weights.
+   return {k,mu,mean,wl,ws,l,u,total:.5*l+.5*u,d:weighted(p,i=>m[i]-mu)};
+ }
+ const ranked=(tl,ts)=>cases.map(m=>stats(m,tl,ts));
+ const verdict=(d,tau)=>Math.abs(d)>tau+1e-12?Math.sign(d):0;
+ function tieAt(tl){
+   let lo=.5,hi=2;
+   for(let n=0;n<52;n++){
+     const mid=(lo+hi)/2,[a,b]=ranked(tl,mid);
+     if(a.total>b.total)lo=mid;else hi=mid;
+   }
+   return (lo+hi)/2;
+ }
+ // Reproducible simulated mixtures and squared errors. No bin means are prescribed.
+ function makeSource(){
+   let seed=4;
+   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)+.5)/4294967296;
+   return Array.from({length:300},(_,j)=>{
+     const scale=.65+9*(j+.5)/300, l=.09+.12*rand(), r=.14+.15*rand();
+     const mix={p:[l,1-l-r,r],m:[-3.2-rand(),0,3.4+rand()],s:[1.5+rand(),.7+.6*rand(),1.1+rand()]};
+     const mult=Math.sqrt(scale/stats(mix,1.35,1.58).total);
+     mix.m=mix.m.map(v=>v*mult);mix.s=mix.s.map(v=>v*mult);
+     const noise=Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand());
+     return {mix,error2:(.90+1.37*scale)*noise**2};
+   });
+ }
+ // Stage II uses its own source examples and fixed Stage I scores.
+ // Eq. (10) compares bin-level RMV and RMSE, normalized by RMV.
+ const fitRanges={beta:[.5,2.25],gamma:[-.25,2.5]};
+ function relativeGap(score,mse){
+   if(!(score>0))throw Error('Bin uncertainty must be positive.');
+   const rmv=Math.sqrt(score);
+   return Math.abs(rmv-Math.sqrt(mse))/rmv;
+ }
+ function fitBins(source){
+   const sorted=source.map(({mix,error2})=>({x:stats(mix).total,y:error2})).sort((p,q)=>p.x-q.x);
+   const Q=15;
+   const bins=Array.from({length:Q},(_,i)=>{
+     const g=sorted.slice(Math.floor(i*sorted.length/Q),Math.floor((i+1)*sorted.length/Q));
+     return {x:avg(g.map(v=>v.x)),y:avg(g.map(v=>v.y))};
+   });
+   const objective=(b,g)=>avg(bins.map(z=>relativeGap(b*z.x+g,z.y)));
+   const before=objective(1,0);
+   let beta=1,gamma=0,after=before;
+   // Exact search over the two sliders at 0.001 resolution. For each box
+   // bound every bin's loss using the closest attainable interval endpoint
+   // or zero if the bin's MSE lies inside the score interval.
+   function search(i,j,k,l){
+     const b0=i/1000,b1=j/1000,g0=k/1000,g1=l/1000;
+     let bound=0;
+     for(const z of bins){
+       const lo=b0*z.x+g0,hi=b1*z.x+g1;
+       if(lo>z.y)bound+=relativeGap(lo,z.y);
+       else if(hi<z.y)bound+=relativeGap(hi,z.y);
+       if(bound>=after*Q)return;
+     }
+     const m=Math.floor((i+j)/2),n=Math.floor((k+l)/2);
+     const b=m/1000,g=n/1000,loss=objective(b,g);
+     if(loss<after){beta=b;gamma=g;after=loss}
+     if(i===j&&k===l)return;
+     if((j-i)*bins[Q-1].x>=l-k){
+       search(i,m,k,l);search(m+1,j,k,l);
+     }else{
+       search(i,j,k,n);search(i,j,n+1,l);
+     }
+   }
+   if(fitRanges.beta[0]*sorted[0].x+fitRanges.gamma[0]<=0)throw Error('Invalid slider limits.');
+   search(...[...fitRanges.beta,...fitRanges.gamma].map(v=>Math.round(1000*v)));
+   return {bins,beta,gamma,before,after,objective};
+ }
+ const calibrationSet=fitBins(makeSource());
+ const binGap=calibrationSet.objective;
+ // Each bin's worst relative gap is at one of the two score extremes.
+ const gapScale=avg(calibrationSet.bins.map(z=>Math.max(...[0,1].map(i=>
+   relativeGap(fitRanges.beta[i]*z.x+fitRanges.gamma[i],z.y)))));
+ const chartMax=5*Math.ceil(Math.max(...calibrationSet.bins.flatMap(z=>[z.y,fitRanges.beta[1]*z.x+fitRanges.gamma[1]]))/5);
+ let fitTarget=null;
+
+const root=document.getElementById('rmic-lab'), $=id=>root.querySelector('#ml-'+id);
+ const graph=$('svg'),plot=$('plot'),panel=$('side'),tip=$('tip');
+ const colors=['var(--left)','var(--teal)','var(--amber)'],ink='var(--ink)',muted='var(--sub)';
+ 
+ const rankGraph=$('ranking'),comp=$('compare'),palette=[colors[1],colors[2]];
+ const gtColor='var(--violet)';
+ const names=['Left','Center','Right'];
+ let frame=0,drag=null,probe=null,coord=null;
+ const txt=(id,str)=>{$(id).textContent=str};
+ const orderOf=(a,b)=>Math.abs(a-b)<1e-9?'A = B':a>b?'A > B':'B > A';
+ const state=initial();
+ function stop(){cancelAnimationFrame(frame);frame=0;fitTarget=null}
+ function applyFit(){
+   stop();
+   const {beta,gamma}=calibrationSet,fromB=state.beta,fromG=state.gamma;
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches||(fromB===beta&&fromG===gamma)){
+     state.beta=beta;state.gamma=gamma;draw();return;
+   }
+   fitTarget={beta,gamma};
+   const start=performance.now();
+   const move=now=>{
+     const r=clamp((now-start)/650,0,1),w=.5-.5*Math.cos(Math.PI*r);
+     if(r===1){
+       state.beta=beta;state.gamma=gamma;frame=0;fitTarget=null;
+     }else{
+       state.beta=fromB+(beta-fromB)*w;
+       state.gamma=fromG+(gamma-fromG)*w;
+       frame=requestAnimationFrame(move);
+     }
+     draw();
+   };
+   frame=requestAnimationFrame(move);
+ }
+const badge=(c,kind='dot')=>'<i class="ml-'+kind+'" style="--c:'+c+'"></i>';
+ const key=(c,word,type)=>'<span class="ml-series">'+badge(c,type)+word+'</span>';
+ const chip=(a,label,extra='')=>'<button type="button" data-act="'+a+'">'+extra+label+'</button>';
+ const chips=body=>'<div class="ml-chips">'+body+'</div>';
+ const action=(id,title)=>'<button type="button" class="ml-action" data-act="'+id+'">'+title+'</button>';
+ const line=(label,id)=>'<div class="ml-line"><span>'+label+'</span><output id="ml-'+id+'"></output></div>';
+ const block=content=>'<div class="ml-numblock">'+content+'</div>';
+ const knob=(id,label,min,max,step,a='',b='')=>'<label class="ml-knob">'+line(label,'out-'+id)+'<input type="range" aria-label="'+label+'" id="ml-'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">'+(a?'<span class="ml-ends"><span>'+a+'</span><span>'+b+'</span></span>':'')+'</label>';
+ function updateRange(id,v,output){
+   const input=$(id);input.value=v;input.setAttribute('aria-valuetext',output);txt('out-'+id,output);
+ }
+ function coefficient(id,label){
+   const [lo,hi]=fitRanges[id];
+   const attrs=' min="'+lo+'" max="'+hi+'" step="0.001"';
+   return '<div class="ml-coefficient">'+
+     '<div class="ml-line"><label for="ml-'+id+'">'+label+'</label>'+
+     '<input type="number" id="ml-'+id+'Value" aria-label="'+label+' value"'+attrs+'></div>'+
+     '<div class="ml-knob"><input type="range" id="ml-'+id+'" aria-label="'+label+'"'+attrs+'>'+
+     '<span class="ml-ends"><span>'+fix(lo).replace('-','−')+'</span><span>'+fix(hi)+'</span></span></div></div>';
+ }
+ function displayCoefficient(id){
+   const value=fix(state[id],3),slider=$(id),field=$(id+'Value');
+   slider.value=value;slider.setAttribute('aria-valuetext',value);
+   if(document.activeElement!==field)field.value=value;
+ }
+ function readouts(arr){
+   const html=arr.map(([label,value,kind=''])=>'<div class="ml-stat '+kind+'"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+   if($('readout').innerHTML!==html)$('readout').innerHTML=html;
+ }
+const grid='var(--rule)';
+ function label(x,y,t,anchor='middle',bold=false){
+   return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'"'+(bold?' class="ml-direct"':'')+'>'+t+'</text>';
+ }
+ function rule(x,y,x2,y2,c=grid,dash='',width=1){
+   return '<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+ }
+ function point(x,y,c,r=5,fill='var(--paper)'){
+   return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" stroke="'+c+'" stroke-width="2.4" fill="'+fill+'"/>';
+ }
+ const path=(d,color,w,fill='none',other='')=>'<path d="'+d+'" stroke="'+color+'" stroke-width="'+w+'" fill="'+fill+'" stroke-linecap="round" stroke-linejoin="round" '+other+'/>';
+ const xy=(x,y)=>fix(x,2)+' '+fix(y,2);
+ function axes(lo,hi,top,xs,ys,xlabel,ylabel,fy=clean,fx=clean){
+   const width=Math.max(230,Math.floor(plot.getBoundingClientRect().width)),height=state.page===2?(width<390?250:288):(width<390?220:246);
+   const left=state.page===2?34:44,right=width-19,bottom=height-48,start=38;
+   const X=x=>left+(x-lo)*(right-left)/(hi-lo),Y=y=>bottom-(bottom-start)*y/top;
+   graph.setAttribute('viewBox','0 0 '+width+' '+height);graph.style.height=height+'px';
+   let s=label(0,16,ylabel,'start')+label((left+right)/2,height-3,xlabel);
+   ys.forEach(y=>{s+=rule(left,Y(y),right,Y(y),y?'var(--rule)':'var(--shade)')+label(left-8,Y(y)+4,fy(y),'end')});
+   xs.forEach(x=>{s+=rule(X(x),bottom,X(x),bottom+4,'var(--shade)')+label(X(x),bottom+19,fx(x))});
+   const obj={lo,hi,X,Y,width,height,left,right,bottom,start,html:s};
+   coord=obj;return obj;
+ }
+ const curve=(n,f)=>Array.from({length:n+1},(_,i)=>(i?'L':'M')+f(i/n)).join(' ');
+ const densities=(mix,x)=>mix.p.map((p,i)=>p*Math.exp(-.5*((x-mix.m[i])/mix.s[i])**2)/(Math.sqrt(2*Math.PI)*mix.s[i]));
+ function eyeTrack(g,W,l,r,X,pred,target,compact=false){
+   const H=g.clientHeight||(compact?31:36),mid=H/2,m=X(pred),z=X(target),radius=W<200?3.6:compact?4.5:5.6;
+   g.setAttribute('viewBox','0 0 '+W+' '+H);
+   g.setAttribute('aria-label','Gaze, Pred. '+angle(pred)+', GT '+angle(target)+', Abs. error '+clean(Math.abs(pred-target),2)+'°');
+   let h='<rect x="'+l+'" y=".75" width="'+(r-l)+'" height="'+(H-1.5)+'" rx="6" fill="var(--panel)" stroke="var(--rule)"/>';
+   const a=W<230?18:28;
+   h+=rule(l+a,mid,r-a,mid,'var(--shade)','',1.15);
+   h+=rule(X(0),4,X(0),H-4,'var(--sub)','2 2');
+   for(const x of [-8,-4,4,8])if(X(x)>l+a&&X(x)<r-a)h+=rule(X(x),mid-3,X(x),mid+3,'var(--shade)');
+   h+=label(l+(W<230?10:14),mid+4,'L')+label(r-(W<230?10:14),mid+4,'R');
+   h+=rule(m,mid,z,mid,gtColor,'',2.6);
+   h+=point(m,mid,ink,radius,'var(--paper)');
+   const d=Math.abs(m-z)<2*radius?radius*.68:radius+1.1;
+   h+='<path d="M'+xy(z,mid-d)+' L'+xy(z+d,mid)+' L'+xy(z,mid+d)+' L'+xy(z-d,mid)+'Z" stroke="var(--paper)" stroke-width="1" fill="'+gtColor+'"/>';
+   g.innerHTML=h;
+ }
+ function drawGaze(r,idx){
+   const ax=coord,ref=targets[idx],miss=r.mu-ref;
+   eyeTrack($('band'),ax.width,ax.left,ax.right,ax.X,r.mu,ref);
+   txt('pred-v',angle(r.mu));txt('ref-v',angle(ref));
+   txt('gap-v',Math.abs(miss)<1e-7?'Exact match':'Absolute error '+clean(Math.abs(miss),2)+'°');
+ }
+ function distribution(mix,res){
+   const small=plot.getBoundingClientRect().width<410,mode=state.page;
+   const range=mode===3?12:Math.max(12,...mix.m.map((m,i)=>4*Math.ceil((Math.abs(m)+3*mix.s[i])/4)));
+   let lo=-range,hi=range;
+   if(drag?.bounds){[lo,hi]=drag.bounds}
+   const step=small&&range>12?8:4,xs=[];
+   for(let x=Math.ceil(lo/step)*step;x<=hi;x+=step)xs.push(x);
+   const arr=Array.from({length:321},(_,i)=>{const d=densities(mix,lo+i/320*(hi-lo));return [...d,sum(d)]});
+   const peak=Math.max(...arr.map(r=>r[3])),dy=Math.max(.025,Math.ceil(peak/.1)*.025);
+   const ticks=mode===3?[0,.05,.10,.15,.20,.25]:[0,dy,2*dy,3*dy,4*dy];
+   const ax=axes(lo,hi,ticks[ticks.length-1],xs,ticks,'Horizontal gaze','Probability density',x=>clean(x,3),x=>angle(x));
+   const {X,Y,width,left,right,bottom,start}=ax;
+   let h=ax.html+'<defs>'+colors.map((c,i)=>'<linearGradient id="ml-g'+i+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="'+c+'" stop-opacity=".44"/><stop offset="100%" stop-color="'+c+'" stop-opacity=".10"/></linearGradient>').join('')+'</defs>';
+   const paths=[0,1,2,3].map(i=>curve(320,t=>xy(left+t*(right-left),Y(arr[Math.round(t*320)][i]))));
+   h+=rule(X(res.mu),start,X(res.mu),bottom,muted,'4 4',1.3);
+   for(const i of [0,1,2]){
+     h+=path(paths[i]+' L'+xy(right,bottom)+' L'+xy(left,bottom)+' Z','none',0,'url(#ml-g'+i+')');
+     h+=path(paths[i],colors[i],1.8,'none','stroke-dasharray="4 4"');
+   }
+   h+=path(paths[3],ink,2.65);
+   const dominantLabel='Pred. '+angle(res.mu);
+   const tx=clamp(X(res.mu),left+40,right-42);
+   h+=label(tx,32,dominantLabel,'middle',true);
+   if(mode===0){
+     const active=state.part;
+     for(const i of [0,1,2].filter(i=>i!==active).concat(active)){
+       const x=X(mix.m[i]),y=Y(densities(mix,mix.m[i])[i]);
+       if(i===active)h+='<circle cx="'+x+'" cy="'+y+'" r="13" fill="'+colors[i]+'" opacity=".18"/>';
+       h+=point(x,y,colors[i],i===active?6.5:4.7);
+       h+='<circle data-index="'+i+'" class="ml-hit" cx="'+x+'" cy="'+y+'" r="16" fill="transparent"/>';
+     }
+   }
+   if(mode===3){
+     h+=rule(X(res.mean),start,X(res.mean),bottom,'var(--left)','3 3',2.1);
+     h+=point(X(res.mean),bottom,'var(--left)',4,'var(--paper)');
+     for(const i of [0,2]){
+       const x=X(mix.m[i]), y=Y(densities(mix,mix.m[i])[i]);
+       h+='<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+colors[i]+'" opacity=".14"/>';
+       h+=point(x,y,colors[i],5);
+       h+='<circle data-index="'+i+'" class="ml-hit" cx="'+x+'" cy="'+y+'" r="'+Math.min(16,Math.abs(x-X(0)))+'" fill="transparent"/>';
+     }
+   }
+   graph.innerHTML=h+'<g id="ml-hover" pointer-events="none"></g>';
+   graph.setAttribute('aria-label','Mixture, prediction '+angle(res.mu)+', GT '+angle(targets[mode===3?state.which:0]));
+   $('key').innerHTML='';
+   probe=x=>{
+     const d=densities(mix,x);
+      return {title:angle(x,1)+' density',rows:d.map((v,i)=>[names[i],fix(v,4),colors[i],v]).concat([['Total',fix(sum(d),4),ink,sum(d)]])};
+   };
+ }
+
+function prepare(){
+   stop();tip.hidden=true;drag=null;mapDrag=null;rankGraph.dataset.dragging='false';probe=null;
+   const n=state.page;
+   root.dataset.step=String(n);
+   const titles=[
+     "What is a mixture density network (MDN)?",
+     "Why can temperature scaling flip the risk ranking?",
+     "Can you tune β and γ to bring the dots closer to the diagonal?",
+     "Too high or too low? Can you tell from the mixture?"
+   ];
+   const guidance=['In this example, 0° marks the screen center. Positive angles point right.',
+   'Drag horizontally for Tₗ, vertically for Tₛ, or diagonally for both. Crossing the dark line swaps the ranking.',
+   'Each dot represents one bin. The slope β changes the spacing between dots. The intercept γ shifts them all by the same amount.',
+   'Adjust the side weights or drag a dot.'];
+   comp.hidden=n!==1;root.querySelector('.ml-work').hidden=n===1;
+   root.querySelectorAll('[data-page]').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+   txt('title',titles[n]);txt('chapter',['Mixture density','Stage I · Ranking','Stage II · Scale','Error direction'][n]);
+   txt('guide',guidance[n]);
+   $('markers').innerHTML=n===2?'':'<span class="eye-key"><span><i></i>Prediction</span><span title="Ground truth"><i class="ref"></i>GT</span></span>';
+   $('gaze').hidden=n===2;$('key').hidden=n!==2;
+   if(n===0){
+     panel.innerHTML='<div class="ml-line"><strong>Component</strong><button type="button" class="ml-link" data-act="base">Reset</button></div>'+
+       chips(names.map((s,i)=>chip('p'+i,s,badge(colors[i]))).join(''))+
+       knob('mu','Mean μ',-8,8,.25)+knob('sigma','Standard deviation σ',.5,2.5,.05)+knob('pi','Weight π',1,85,.1);
+   }
+   if(n===1){
+     txt('mapTitle','Ranking by temperature');
+     txt('originLabel','Start (1, 1)');
+     txt('tieLabel','Move to tie line');
+     txt('resetT','Reset');
+     txt('keyHelp','Use left and right for the local temperature and up and down for the structured temperature. Shift increases the step. Enter moves to the nearest tie. Home resets both temperatures.');
+     txt('localLabel','Local Tₗ');txt('structLabel','Structured Tₛ');
+     txt('pathLabel','Try three paths');
+     txt('localPath','Tₗ only');
+     txt('structPath','Tₛ only');
+     txt('jointPath','Both');
+     txt('scoreLabel','Risk score');txt('errorLabel','Abs. error');
+     txt('mapHelp','Drag horizontally for Tₗ, vertically for Tₛ, or diagonally for both.');
+     $('guide').innerHTML='<span class="density-key"><span><i class="original-key"></i>Original MDN</span><span><i class="local-key"></i>Local Tₗ</span><span><i class="struct-key"></i>Structured Tₛ</span></span>';
+     comp.setAttribute('aria-label','Two temperatures and risk ranking');
+     $('samples').innerHTML=sampleMarkup('A',0)+sampleMarkup('B',1);
+   }
+   if(n===2){
+     panel.innerHTML='<div><strong>Simulated calibration set</strong>'+
+       '<div class="ml-muted">15 bins</div></div>'+
+       block('<div class="ml-line"><b class="ml-fit-formula">U<sub>RMiC</sub> = βU + γ</b><button type="button" class="ml-link" data-act="resetFit">Reset</button></div>')+
+       coefficient('beta','Slope β')+
+       coefficient('gamma','Intercept γ')+
+       action('fit','Fit β and γ');
+   }
+   if(n===3){
+     panel.innerHTML='<div class="ml-line"><strong>Select a case</strong><button type="button" class="ml-link" data-act="dirReset">Reset both</button></div>'+
+       chips(['A','B'].map((id,k)=>chip('dir'+id,'<span class="ml-case-title">'+badge(palette[k],k?'square':'dot')+'Case '+id+'</span><span class="ml-case-cue" id="ml-cue'+k+'"></span>')).join(''))+
+       '<label class="ml-knob"><span class="ml-outer-weights">'+
+         [0,2].map(i=>'<span>'+badge(colors[i])+names[i]+' <b id="ml-side-p'+i+'"></b></span>').join('')+'</span>'+
+         '<input type="range" id="ml-balance" aria-label="Redistribute left and right weights" step="1">'+
+         '<span class="ml-ends"><span id="ml-endLeft"></span><span id="ml-endRight"></span></span></label>'+
+       knob('distance','Side distance d',2,8,.5,'2°','8°')+
+       knob('tau','Threshold τ',0,2,.01,'0°','2°');
+   }
+   draw();
+ }
+ function mixture(){
+   const mix=state.mix,j=state.part,r=stats(mix);
+   panel.style.setProperty('--slider',colors[j]);
+   panel.querySelectorAll('.ml-chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.act==='p'+j));
+   $('mu').min=limits[j][0];$('mu').max=limits[j][1];
+   updateRange('mu',mix.m[j],angle(mix.m[j]));updateRange('sigma',mix.s[j],clean(mix.s[j],2)+'°');
+   updateRange('pi',mix.p[j]*100,pct(mix.p[j]));
+   distribution(mix,r);drawGaze(r,0);
+   const isTop=i=>Math.abs(mix.p[i]-mix.p[r.k])<1e-10;
+   const display=mix.p.map((v,i)=>[badge(colors[i])+names[i],fix(100*v,1)+'%','weight'+(isTop(i)?' biggest':'')]);
+   readouts(display.concat([['Prediction',angle(r.mu),'prediction']]));
+ }
+ function drawDirection(){
+   const i=state.which,edit=state.edits[i],mix=directionMix(i),r=stats(mix);
+   const balance=$('balance'),[min,max]=sideBounds(directionCases[i]);
+   balance.min=min;balance.max=max;balance.value=edit.gap;
+   const p=mix.p.map(pct);
+   balance.setAttribute('aria-valuetext',names[0]+' '+p[0]+', '+names[2]+' '+p[2]);
+   txt('side-p0',p[0]);txt('side-p2',p[2]);
+   const equal='Balanced';
+   txt('endLeft',min<0?'More left':equal);
+   txt('endRight',max>0?'More right':equal);
+   updateRange('distance',edit.distance,clean(edit.distance)+'°');
+   updateRange('tau',state.tau,fix(state.tau)+'°');
+   panel.querySelectorAll('[data-act="dirA"],[data-act="dirB"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.act===(i?'dirB':'dirA')));
+   distribution(mix,r);drawGaze(r,i);
+   const show=verdict(r.d,state.tau);
+   const cueLabel=v=>v>0?'Too low':v<0?'Too high':'Withheld';
+   const cue=cueLabel(show);
+   directionCases.forEach((_,k)=>{
+     const status=k===i?show:verdict(stats(directionMix(k)).d,state.tau);
+     txt('cue'+k,cueLabel(status));$('cue'+k).classList.toggle('kept',!!status);
+   });
+   const n=Math.abs(r.d*100-Math.round(r.d*100))<1e-9?2:3;
+   readouts([['Indicator D',angle(r.d,n)],['Direction cue',cue,show?'':'withheld']]);
+ }
+ 
+ function termMarkup(letter,kind){
+   const local=kind==='local',key=kind+letter;
+   const label=local?'Local Uₗ':'Structured Uₛ';
+   const hint='Mixture weights from left to right · '+(local?'Tₗ':'Tₛ');
+   return '<div class="term-block term-'+kind+'">'+
+      '<div class="term-head"><span>'+label+'</span><b id="ml-value-'+key+'"></b></div>'+
+      '<div class="term-weights" role="group" aria-label="'+hint+'">'+
+         colors.map((c,i)=>'<span title="'+names[i]+'">'+badge(c)+'<span id="ml-pct-'+key+i+'"></span></span>').join('')+
+      '</div><div class="term-strip" aria-hidden="true">'+
+         colors.map((c,i)=>'<i id="ml-part-'+key+i+'" style="--c:'+c+'"></i>').join('')+
+      '</div></div>';
+ }
+ // Show one decimal at most. Allocate rounding remainders so each row adds to 100%.
+ function weightLabels(weights){
+   const scaled=weights.map(v=>1000*v),units=scaled.map(Math.floor);
+   const order=units.map((n,i)=>i).sort((i,j)=>(scaled[j]-units[j])-(scaled[i]-units[i])||i-j);
+   const left=1000-sum(units);
+   for(let i=0;i<left;i++)units[order[i]]++;
+   return units.map(u=>(u/10)+'%');
+ }
+ function renderTerm(key,value,weights){
+   txt('value-'+key,fix(value,3));
+   const labels=weightLabels(weights);
+   weights.forEach((w,i)=>{
+     const cell=$('pct-'+key+i);
+     cell.textContent=labels[i];
+     cell.setAttribute('aria-label',names[i]+' '+labels[i]);
+     $('part-'+key+i).style.flexGrow=String(w);
+   });
+ }
+function sampleMarkup(letter,i){
+   return '<article class="ml-sample">'+
+     '<div class="ml-casehead"><strong>Case '+letter+'</strong>'+
+       '<div class="ml-casefacts"><span>GT '+angle(targets[i])+'</span>'+
+       '<span id="ml-casePred'+letter+'"></span><b id="ml-caseError'+letter+'"></b></div></div>'+
+     '<svg role="img" class="ml-mini" id="ml-dist'+letter+'"></svg>'+
+     termMarkup(letter,'local')+termMarkup(letter,'struct')+
+     '<div class="ml-total"><span>Risk score</span><strong id="ml-total'+letter+'"></strong></div></article>';
+ }
+ // The MDN distribution stays fixed. Each temperature supplies its own normalized
+ // weights to the same Gaussian basis used to visualize the two score terms.
+ const densityGrid=cases.map(mix=>Array.from({length:241},(_,j)=>{
+   const x=-12+24*j/240;
+   return {x,phi:mix.s.map((v,k)=>Math.exp(-.5*((x-mix.m[k])/v)**2)/(Math.sqrt(2*Math.PI)*v))};
+ }));
+ function miniChart(mix,res,index,digits){
+   const id=index?'B':'A',g=$('dist'+id),color=palette[index];
+   const W=Math.max(90,g.clientWidth),H=g.clientHeight||152,compact=W<220;
+   const left=W>=310?30:5,right=W-5,bt=H-24,top=8;
+   const X=x=>left+(x+12)/24*(right-left),Y=y=>bt-(bt-top)*y/.26;
+   const gridData=densityGrid[index];
+   const trace=w=>gridData.map(({x,phi},i)=>(i?'L':'M')+xy(X(x),Y(w[0]*phi[0]+w[1]*phi[1]+w[2]*phi[2]))).join('');
+   const original=trace(mix.p),local=trace(res.wl),structural=trace(res.ws);
+   const equal=Math.abs(state.tl-state.ts)<1e-10;
+   g.setAttribute('viewBox','0 0 '+W+' '+H);
+   g.setAttribute('aria-label','Case '+id+'. Original MDN, shaded. Solid line for local weights, Tₗ = '+tempLabel(state.tl)+'. Dashed line for structured weights, Tₛ = '+tempLabel(state.ts)+(equal?'. The curves overlap.':''));
+   let h='';
+   for(const v of [.1,.2]){
+     h+=rule(left,Y(v),right,Y(v),grid,'3 4');
+     if(W>=310)h+=label(left-7,Y(v)+4,fix(v,1),'end');
+   }
+   h+=path(original+' L'+xy(right,bt)+' L'+xy(left,bt)+'Z','none',0,'#e1e7ef','data-density="mdn"');
+   h+=rule(left,bt,right,bt,'#b7c6d7')+rule(X(res.mu),top,X(res.mu),bt,'#a1b1c2','3 4');
+   const ticks=compact?[-8,0,8]:[-8,-4,0,4,8];
+   for(const x of ticks)h+=rule(X(x),bt,X(x),bt+3,'#9aabbe')+label(X(x),bt+19,angle(x),'middle',x===0);
+   const dash=compact?'4 5':'7 6',lineWidth=compact?2.2:2.55;
+   h+=path(local,color,lineWidth,'none','data-density="local"');
+   h+=path(structural,color,lineWidth,'none','data-density="structural" stroke-dasharray="'+dash+'"');
+   const xPred=X(res.mu),xGT=X(targets[index]),r=Math.min(compact?3.4:4.3,Math.abs(xPred-xGT)*.39),d=r+1;
+   h+=point(xPred,bt,ink,r,'#fff');
+   h+='<path d="M'+xy(xGT,bt-d)+' L'+xy(xGT+d,bt)+' L'+xy(xGT,bt+d)+' L'+xy(xGT-d,bt)+'Z" fill="'+gtColor+'" stroke="white" stroke-width=".9"/>';
+   g.innerHTML=h;
+   txt('casePred'+id,'Pred '+angle(res.mu));
+   txt('caseError'+id,'Error '+clean(Math.abs(targets[index]-res.mu),2)+'°');
+   renderTerm('local'+id,res.l,res.wl);
+   renderTerm('struct'+id,res.u,res.ws);
+   txt('total'+id,fix(res.total,digits));
+ }
+ // The fixed pair has a single crossing for each Tₗ on [0.5, 2].
+ // Sample the zero contour once. The displayed scores always use the exact temperatures.
+ let boundary=null, mapScale=null, mapDrag=null;
+ function getBoundary(){
+   if(!boundary)boundary=Array.from({length:151},(_,i)=>{const x=(50+i)/100;return [x,tieAt(x)]});
+   return boundary;
+ }
+ function closestTie(tl,ts){
+   const dist=x=>(x-tl)**2+(tieAt(x)-ts)**2;
+   let nearest=.5,best=Infinity;
+   for(const [x,y] of getBoundary()){
+      const d=(x-tl)**2+(y-ts)**2;
+      if(d<best){best=d;nearest=x}
+   }
+   // Project in the temperature plane, without holding either coordinate constant.
+   let lo=Math.max(.5,nearest-.012),hi=Math.min(2,nearest+.012);
+   for(let i=0;i<28;i++){
+     const p=(2*lo+hi)/3,q=(lo+2*hi)/3;
+     if(dist(p)<dist(q))hi=q;else lo=p;
+   }
+   const mid=(lo+hi)/2, x=dist(nearest)<dist(mid)?nearest:mid;
+   return [x,tieAt(x)];
+ }
+ function buildMap(W,H){
+   const l=29,r=W-14,u=14,b=H-34;
+   const X=v=>l+(r-l)*(v-.5)/1.5,Y=v=>b-(b-u)*(v-.5)/1.5;
+   const boundaryPath=getBoundary().map(([x,y],i)=>(i?'L':'M')+xy(X(x),Y(y))).join(' ');
+   let h='<rect x="'+l+'" y="'+u+'" width="'+(r-l)+'" height="'+(b-u)+'" fill="#ffead8"/>';
+   h+=path(boundaryPath+'L'+xy(r,b)+'L'+xy(l,b)+'Z','none',0,'#dfedff');
+   for(let j=0;j<=6;j++){
+     const v=.5+.25*j;
+     if(j>0&&j<6){
+       h+=rule(l,Y(v),r,Y(v),'#fff','',j%2?.75:1.2)+rule(X(v),u,X(v),b,'#fff','',j%2?.75:1.2);
+     }
+     if(j%2===0){
+       h+=label(l-7,Y(v)+4,fix(v,1),'end')+label(X(v),b+17,fix(v,1));
+     }
+   }
+   h+=rule(l,u,l,b,'#8497af')+rule(l,b,r,b,'#8497af');
+   h+=label(l+1,11,'Tₛ','start',true);
+   h+=label((l+r)/2,H-1,'Tₗ','middle',true);
+   h+=path(boundaryPath,'white',5)+path(boundaryPath,ink,2.1);
+   rankGraph.setAttribute('viewBox','0 0 '+W+' '+H);
+   return {X,Y,W,H,l,r,u,b,h};
+ }
+ function rankMap(values,same){
+   const W=Math.max(176,rankGraph.clientWidth),H=rankGraph.clientHeight||250;
+   if(!mapScale||mapScale.W!==W||mapScale.H!==H)mapScale=buildMap(W,H);
+   const {X,Y,l,b}=mapScale;
+   const x=X(state.tl),y=Y(state.ts),ox=X(1),oy=Y(1);
+   let h=mapScale.h;
+   // The two regions use the same colors as the sample columns.
+   const region=(letter,t1,t2,backup)=>{
+      let cx=X(t1),cy=Y(t2);
+      if(Math.abs(x-cx)<38&&Math.abs(y-cy)<23)cx=X(backup);
+      const a=letter==='A';
+      return '<text class="map-region '+(a?'region-a':'region-b')+'" text-anchor="middle" x="'+cx+'" y="'+(cy+5)+'">'+(a?'A &gt; B':'B &gt; A')+'</text>';
+   };
+   h+=rule(l,y,x,y,'#65768d','3 4')+rule(x,y,x,b,'#65768d','3 4');
+   if(Math.hypot(x-ox,y-oy)>10)h+=rule(ox,oy,x,y,'#354760','4 3',1.5);
+   h+=region('A',.79,.70,1.42)+region('B',1.69,1.71,1.08);
+   h+=point(ox,oy,ink,3.9,'#fff');
+   h+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="#192f4c" opacity=".13"/>'+point(x,y,'#fff',7.2,ink);
+   if(same)h+='<circle cx="'+x+'" cy="'+y+'" r="2.7" fill="white"/>';
+   rankGraph.innerHTML=h;
+   rankGraph.setAttribute('aria-label','Horizontal Tₗ '+fix(state.tl,3)+', vertical Tₛ '+fix(state.ts,3)+' · '+orderOf(values[0].total,values[1].total)+'. The dark line is a tie.');
+ }
+ const tempLabel=v=>Math.abs(v*100-Math.round(v*100))<1e-8?fix(v):'≈'+fix(v,3);
+ function ranks(){
+   const values=ranked(state.tl,state.ts),[a,b]=values;
+   const gap=b.total-a.total;
+   const same=Math.abs(gap)<1e-9,correct=!same&&gap>0;
+   cases.forEach((m,i)=>miniChart(m,values[i],i,!same&&Math.abs(gap)<.001?5:3));
+   rankMap(values,same);
+   updateRange('tl',state.tl,tempLabel(state.tl));updateRange('ts',state.ts,tempLabel(state.ts));
+   txt('order',orderOf(a.total,b.total));
+   txt('match',same?'Tie':correct?'Matched':'Reversed');
+   $('match').dataset.mode=same?'equal':correct?'correct':'reverse';
+ }
+ const tempStep=x=>Math.round(clamp(x,.5,2)*100)/100;
+ function changeTemps(tl,ts){
+   stop();state.tl=clamp(tl,.5,2);state.ts=clamp(ts,.5,2);draw();
+ }
+ function startExample(tl,ts){
+   changeTemps(1,1);
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return changeTemps(tl,ts);
+   const start=performance.now();
+   const step=now=>{
+     const f=clamp((now-start)/1050,0,1),a=(1-Math.cos(f*Math.PI))*.5;
+     state.tl=tempStep(1+(tl-1)*a);state.ts=tempStep(1+(ts-1)*a);
+     frame=f<1?requestAnimationFrame(step):0;
+     draw();
+   };
+   frame=requestAnimationFrame(step);
+ }
+ for(const key of ['tl','ts'])$(key).addEventListener('input',e=>{
+   const v=e.target.valueAsNumber;
+   if(Number.isFinite(v))changeTemps(key==='tl'?v:state.tl,key==='ts'?v:state.ts);
+ });
+ $('resetT').addEventListener('click',()=>changeTemps(1,1));
+ $('equalT').addEventListener('click',()=>changeTemps(...closestTie(state.tl,state.ts)));
+ $('localPath').addEventListener('click',()=>startExample(2,1));
+ $('structPath').addEventListener('click',()=>startExample(1,1.5));
+ $('jointPath').addEventListener('click',()=>startExample(1.5,1.5));
+ rankGraph.addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey)return;
+    const s=e.shiftKey ? .1 : .01,arrow={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowDown:[0,-s],ArrowUp:[0,s]}[e.key];
+    if(arrow){
+      e.preventDefault();
+      changeTemps(arrow[0]?tempStep(state.tl+arrow[0]):state.tl,arrow[1]?tempStep(state.ts+arrow[1]):state.ts);
+    }else if(e.key==='Enter'){
+      e.preventDefault();changeTemps(...closestTie(state.tl,state.ts));
+    }else if(e.key==='Home'){
+      e.preventDefault();changeTemps(1,1);
+    }
+ });
+ function mapPointer(e){
+   const rect=rankGraph.getBoundingClientRect(),{W,H,l,r,u,b}=mapScale;
+   const px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height;
+   return {tl:.5+1.5*clamp((px-l)/(r-l),0,1),ts:.5+1.5*clamp((b-py)/(b-u),0,1),inside:px>=l-5&&px<=r+5&&py>=u-5&&py<=b+5};
+ }
+ function scrub(e){
+   const {tl,ts}=mapPointer(e);
+   changeTemps(tempStep(tl),tempStep(ts));
+ }
+ rankGraph.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!mapScale||mapDrag||!mapPointer(e).inside)return;
+   rankGraph.setPointerCapture(e.pointerId);rankGraph.dataset.dragging='true';
+   mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};
+   scrub(e);
+ });
+ rankGraph.addEventListener('pointermove',e=>{
+   if(mapDrag?.id!==e.pointerId)return;
+   if(Math.hypot(e.clientX-mapDrag.x,e.clientY-mapDrag.y)>4)mapDrag.dragged=true;
+   scrub(e);
+ });
+ function endMapDrag(e){
+   if(mapDrag?.id!==e.pointerId)return;
+   // A tap close to the contour selects an exact tie. Free dragging stays unsnapped.
+   if(e.type==='pointerup'){
+     const {tl,ts}=mapPointer(e),{Y}=mapScale;
+     if(!mapDrag.dragged&&Math.abs(Y(ts)-Y(tieAt(tl)))<=4)changeTemps(...closestTie(tl,ts));
+     else scrub(e);
+   }
+   mapDrag=null;rankGraph.dataset.dragging='false';
+ }
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])rankGraph.addEventListener(evt,endMapDrag);
+ function calibration(){
+   const {bins,before}=calibrationSet,{beta:b,gamma:g}=state;
+   const apply=x=>b*x+g,max=chartMax;
+   const ticks=Array.from({length:5},(_,k)=>k*max/4);
+   const ax=axes(0,max,max,ticks,ticks,'Mean estimated uncertainty per bin','Mean squared error per bin');
+   const {X,Y}=ax, gapColor='#819ec4',current=bins.map(z=>{
+     const score=apply(z.x);
+     return {...z,score,gap:relativeGap(score,z.y)};
+   });
+   let h=ax.html+rule(X(0),Y(0),X(max),Y(max),muted,'5 5',1.5);
+   // The horizontal lines are in squared units. The percentage below is
+   // computed after the square roots, as in the paper's Eq. (10).
+   for(const z of current){
+     const x=X(z.score),y=Y(z.y),ideal=X(z.y);
+     h+=rule(x,y,ideal,y,gapColor,'',2);
+     if(Math.abs(ideal-x)>6)h+=rule(ideal,y-3,ideal,y+3,gapColor,'',1.6);
+   }
+   for(const z of current)h+=point(X(z.score),Y(z.y),'#fff',ax.width<390?4.3:5.3,colors[1]);
+   graph.innerHTML=h+'<g id="ml-hover" pointer-events="none"></g>';
+   graph.setAttribute('aria-label','Each horizontal line connects a bin’s mean estimated uncertainty to its observed mean squared error on the diagonal. Only uncertainty changes during calibration.');
+   $('key').innerHTML=key(colors[1],'One bin')+key(gapColor,'Horizontal gap','gap-key')+key(muted,'Ideal','dash');
+   displayCoefficient('beta');displayCoefficient('gamma');
+   const fitted=b===calibrationSet.beta&&g===calibrationSet.gamma;
+   const original=before,currentGap=binGap(b,g);
+   const measure=(name,value)=>'<div class="ml-gap-row"><span>'+name+'</span>'+
+       '<i class="ml-error-track" aria-hidden="true"><i style="width:'+fix(100*value/gapScale)+'%"></i></i><strong>'+fix(100*value,2)+'%</strong></div>';
+   const values='<div class="ml-gap-caption"><b>Mean relative gap across bins · Eq. (10)</b>'+
+       '<span>Lower is better</span></div>'+
+       measure('Original',original)+measure(fitted?'Fitted':'Current',currentGap);
+   if($('readout').innerHTML!==values)$('readout').innerHTML=values;
+   probe=(v,py)=>{
+     const dist=z=>(X(z.score)-X(v))**2+(Y(z.y)-py)**2;
+     const z=current.reduce((a,b)=>dist(a)<dist(b)?a:b);
+     return {title:'Bin '+(current.indexOf(z)+1),x:z.score,
+       rows:[['Mean uncertainty',fix(z.score),colors[1],z.y],['Observed MSE',fix(z.y),ink,null],['Relative gap',fix(100*z.gap,2)+'%',gapColor,null]],
+       highlight:rule(X(z.score),Y(z.y),X(z.y),Y(z.y),colors[1],'',3)+point(X(z.score),Y(z.y),'#fff',6,colors[1])+point(X(z.y),Y(z.y),colors[1],2)};
+   };
+ }
+ function draw(){
+   tip.hidden=true;
+   [mixture,ranks,calibration,drawDirection][state.page]();
+ }
+ function setAngle(i,x){state.mix.m[i]=clamp(Math.round(x*4)/4,...limits[i])}
+ function adjustWeight(j,v){
+   const p=state.mix.p,q=p[j],newP=p.map((w,i)=>i===j?v:w*(1-v)/(1-q));
+   const a=(j+1)%3,b=(j+2)%3;
+   if(newP[a]<.01){newP[a]=.01;newP[b]=.99-v}
+   if(newP[b]<.01){newP[b]=.01;newP[a]=.99-v}
+   state.mix.p=newP;
+ }
+ 
+ function go(n){
+   if(state.page===2&&fitTarget)Object.assign(state,fitTarget);
+   state.page=n;panel.style.removeProperty('--slider');prepare();
+ }
+ root.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(Number(b.dataset.page))));
+ panel.addEventListener('click',e=>{
+   const act=e.target.closest('button')?.dataset.act;if(!act)return;
+   if(act==='fit')return applyFit();
+   if(act==='resetFit'){stop();state.beta=1;state.gamma=0;draw();return}
+   if(act==='base'){state.mix=base();state.part=2}
+   if(['p0','p1','p2'].includes(act))state.part=Number(act[1]);
+   if(act==='dirA'||act==='dirB'){drag=null;state.which=act==='dirB'?1:0}
+   if(act==='dirReset'){drag=null;state.edits=directionCases.map(directionDefaults);state.tau=.20}
+   draw();
+ });
+ // Allow partial numbers while typing. Commit valid input immediately and
+ // normalize unfinished or out-of-range edits on Enter or when focus leaves.
+ function commitCoefficient(el){
+   if(state.page!==2||!['ml-betaValue','ml-gammaValue'].includes(el.id))return;
+   const key=el.id.slice(3,-5),v=el.valueAsNumber;
+   if(Number.isFinite(v)&&el.value!==fix(state[key],3)){
+     stop();state[key]=clamp(Math.round(v*1000)/1000,...fitRanges[key]);draw();
+   }
+   el.value=fix(state[key],3);
+ }
+ panel.addEventListener('focusout',e=>commitCoefficient(e.target));
+ panel.addEventListener('keydown',e=>{if(e.key==='Enter')commitCoefficient(e.target)});
+ panel.addEventListener('input',e=>{
+   const el=e.target,k=el.id.slice(3),v=el.valueAsNumber;
+   if(!Number.isFinite(v))return;
+   if(k==='beta'||k==='gamma'||k==='betaValue'||k==='gammaValue'){
+     const key=k.replace('Value',''),[lo,hi]=fitRanges[key];
+     if(v<lo||v>hi)return;
+     stop();state[key]=clamp(Math.round(v*1000)/1000,lo,hi);
+   }
+   if(k==='mu')setAngle(state.part,v);
+   if(k==='sigma')state.mix.s[state.part]=v;
+   if(k==='pi')adjustWeight(state.part,v/100);
+   if(k==='balance')state.edits[state.which].gap=clamp(Math.round(v),...sideBounds(directionCases[state.which]));
+   if(k==='distance')state.edits[state.which].distance=clamp(Math.round(v*2)/2,2,8);
+   if(k==='tau')state.tau=v;
+   draw();
+ });
+ function place(e){
+   const b=graph.getBoundingClientRect(),x=e.clientX-b.left,py=e.clientY-b.top;
+   const {lo,hi,left,right,start,bottom}=coord;
+   return {px:x,py,x:lo+(hi-lo)*clamp((x-left)/(right-left),0,1),inside:x>=left&&x<=right&&py>=start&&py<=bottom};
+ }
+ function clearTip(){tip.hidden=true;const g=$('hover');if(g)g.innerHTML=''}
+ function inspect(e){
+   const {x,py,inside}=place(e);
+   if(!inside||!probe||e.target.dataset?.index!==undefined||frame){clearTip();return}
+   const info=probe(x,py),{X,Y,width,bottom,start}=coord,xx=X(info.x??x);
+   $('hover').innerHTML=info.highlight||rule(xx,start,xx,bottom,muted,'2 3')+
+     info.rows.map(([a,b,c,v])=>v===null?'':point(xx,Y(v),c,3.1)).join('');
+   tip.innerHTML='<strong>'+info.title+'</strong>'+info.rows.map(([a,b,c])=>'<div class="ml-line">'+key(c,a)+'<b>'+b+'</b></div>').join('');
+   tip.hidden=false;const w=tip.offsetWidth;
+   tip.style.left=clamp(xx<width/2?xx+12:xx-w-12,0,width-w)+'px';
+ }
+ graph.addEventListener('pointerdown',e=>{
+   const i=e.target.dataset.index;
+   if(!drag&&i!==undefined&&(state.page===0||state.page===3)){
+     const index=Number(i),direction=state.page===3;
+     const mix=direction?directionMix(state.which):state.mix;
+     if(!direction)state.part=index;
+     clearTip();graph.setPointerCapture(e.pointerId);
+     drag={id:e.pointerId,direction,index,dx:place(e).x-mix.m[index],bounds:[coord.lo,coord.hi]};
+     draw();return;
+   }
+   inspect(e);
+ });
+ graph.addEventListener('pointermove',e=>{
+   if(drag&&drag.id===e.pointerId){
+     const v=place(e).x;
+     if(drag.direction){
+       const d=(drag.index===0?-1:1)*(v-drag.dx);
+       state.edits[state.which].distance=clamp(Math.round(d*2)/2,2,8);
+     }else setAngle(drag.index,v-drag.dx);
+     draw();
+   }else if(e.pointerType!=='touch')inspect(e);
+ });
+ graph.addEventListener('pointerleave',e=>{if(!drag&&e.pointerType!=='touch')clearTip()});
+ function release(e){if(drag&&e.pointerId===drag.id){drag=null;draw();}}
+  for(const evt of ['pointerup','pointercancel','lostpointercapture'])graph.addEventListener(evt,release);
+ root.addEventListener('pointerdown',e=>{if(!plot.contains(e.target))clearTip()});
+
+ document.getElementById('restart').onclick=()=>{stop();Object.assign(state,initial());prepare()};
+ prepare();
+ let lastWidth=root.clientWidth;
+ new ResizeObserver(()=>{if(lastWidth!==root.clientWidth){lastWidth=root.clientWidth;draw()}}).observe(root);
+
+})();
+const dialog=$('#viewer'),magnify=$('#magnify'),viewport=$('.viewport');
+function zoom(on){viewport.classList.toggle('large',on);magnify.textContent=on?'Fit to screen':'Zoom in';viewport.scrollTo(0,0)}
+all('.zoomable').forEach(b=>b.onclick=()=>{
+ const original=$('#source-figure');
+ original.hidden=!b.dataset.pdf;
+ if(b.dataset.pdf)original.href=b.dataset.pdf;
+ else original.removeAttribute('href');
+ const target=$('#viewImage');
+ target.src=b.querySelector('img').src;target.alt=b.querySelector('img').alt;
+ zoom(false);dialog.showModal();
+});
+magnify.onclick=()=>zoom(!viewport.classList.contains('large'));
+$('#close').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+
+
+</script>
+<script>
+(() => {
+  const player=document.getElementById('gaze-player');
+  function loadPlayer(){
+    const tag=document.createElement('script');
+    tag.src='./eyetracking.js';
+    tag.onerror=()=>{player.textContent='The EyeTracking animation could not be loaded.'};
+    document.body.appendChild(tag);
+  }
+  if(!('IntersectionObserver' in window)){loadPlayer();return}
+  const observer=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();loadPlayer()}
+  },{rootMargin:'900px 0px'});
+  observer.observe(player);
+})();
+</script>
+</body>
+</html>

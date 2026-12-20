@@ -1,0 +1,8 @@
+torch>=2.0
+numpy>=1.23
+h5py>=3.8
+pandas>=1.5
+scipy>=1.10
+matplotlib>=3.6
+ipykernel>=6
+jupyterlab>=4
